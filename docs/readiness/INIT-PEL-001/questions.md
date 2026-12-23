@@ -339,3 +339,100 @@ on-behalf-of: nikd10x
 - round: 1
 - applies-to: 1
 - targets: H1
+
+## Q14 — What "the volume the desk handles" counts · round 2, 1 of 4
+
+- question: Once the allocation places most requests, what does the success line "the desk handles the same volume or more with no extra dispatchers" count, and against what number today?
+- scenario: Open question OPQ-05 (blocking, yours, kind success) holds the third success line, carried word for word from the outline. Requirement REQ-22 (the ops dashboard counts) and contract CTR-04 (counts to the ops dashboard) say "what that volume counts: OPQ-05", so the counted thing, its baseline and the dispatchers it is held against are not yet set. Today the desk tops out near 630 assignments an hour at peak with 9 dispatchers, against about 680 requests an hour. After launch most requests never reach the desk, so "the desk's volume" can be read as everything assigned at peak (by the allocation or a dispatcher) or only what dispatchers place themselves; the two readings pull opposite ways against the kill line (more than 20% of requests reaching needs a dispatcher, the state STA-05). Spec would otherwise guess how the third success line is read on the dashboard.
+- example: The desk handles the same volume or more with no extra dispatchers: every request assigned at peak, by the allocation or by a dispatcher, counted per hour on the ops dashboard, is at least today's desk ceiling of about 630 an hour, with no more than today's 9 dispatchers on shift at each peak, over the four weeks after launch.
+- recommendation: A — It reads the line as the throughput the job promises and holds it to a number you have today, which is stricter than today's actual assignments. B waits on a baseline nobody has yet, and C turns the line against your kill threshold.
+- rests-on: the desk tops out near 630 assignments an hour at peak with 9 dispatchers, against about 680 requests an hour [observed: intake § Context, Today, in numbers]; 19% of peak requests are cancelled before assignment [observed: intake § Context, Today, in numbers]; the kill line is more than 20% of requests reaching needs a dispatcher over the first two weeks at peak [observed: outline Q8]; the dashboard counts are taken from the request records [observed: docs/prd/INIT-PEL-001/1.md, CTR-04]
+- options:
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | The volume is every request assigned at peak, per hour, by the allocation or by a dispatcher; the line holds when it is at least today's desk ceiling of about 630 an hour with no more than today's 9 dispatchers on shift at each peak | Counts the throughput the job is about, from the request records the dashboard already counts from; today's number is known now; stricter than today's actual assignments (about 550 an hour once 19% cancel) | Counts the allocation's work as the desk's, so it says little about how the desk itself keeps up with what reaches it |
+| **B** | As A, but held against the same count from the request records over the four peak weeks before launch, with no more than the dispatchers on shift then | Compares like with like, same season and demand | The baseline is not known until launch nears, and it is today's actual assignments, not the ceiling, so the bar is lower |
+| **C** | The volume is only the requests a dispatcher assigns from needs a dispatcher, per dispatcher on shift per peak hour, against today's about 70 an hour per dispatcher | Shows whether the desk keeps pace with what reaches it | "The same or more" then rewards more requests reaching the desk, against the kill line of more than 20% reaching needs a dispatcher |
+
+- raiser: product-manager
+- blocks: true
+- kind: success
+- answer: A — the desk handles the same volume or more with no extra dispatchers: every request assigned at peak, by the allocation or by a dispatcher, counted per hour on the ops dashboard, is at least today's desk ceiling of about 630 an hour, with no more than today's 9 dispatchers on shift at each peak, over the four weeks after launch. Why: the line is about throughput without growing the desk; whether the desk keeps up with what reaches it is already watched by the kill line and the 2-minute overdue flag.
+- answered-by: owner
+- round: 2
+- applies-to: 1
+- targets: OPQ-05
+
+## Q15 — Where the limits count from when a request goes back to open after its driver dropped out · round 2, 2 of 4
+
+- question: When the assigned driver goes offline or cancels before pickup and the request goes back to open, do the three-offer and 60 s limits start again from that moment, or keep counting from when the rider made the request?
+- scenario: Open question OPQ-06 (blocking, yours, kind domain-state) holds requirements REQ-17 (the assigned driver goes offline before pickup) and REQ-18 (the assigned driver cancels before pickup): both say "allocation starts again (its limits as OPQ-06 settles)". The waiting bound of capability CAP-06 (after a driver accepted and before pickup) reads "counted from the moment OPQ-06 settles", and the state STA-02 (offered) moves to needs a dispatcher (domain state STA-05) "after three declined or unanswered offers or 60 s from the request". If the limits keep counting from the request, a driver who drops out more than 60 s after the request sends it straight to the desk without a single new offer. The rider has already been told their driver can no longer come and a new driver is being found (message MSG-16). Spec would otherwise guess how long that rider waits before a person sees the request.
+- example: When the assigned driver goes offline or cancels before pickup, the request goes back to open and both limits start again from that moment: it goes to needs a dispatcher after three declined or unanswered offers, or 60 s from going back to open, whichever comes first. Time to assignment still counts from when the rider made the request.
+- recommendation: A — A dropped ride is a new search for a new driver, and A gives it the same try every request gets while the rider is told one is being found. B sends a ride dropped after the first minute to the desk and inflates the kill count, and C sets numbers nobody has evidence for.
+- rests-on: a request goes to needs a dispatcher after three declined or unanswered offers or 60 s from the request, an offer lasting 15 s [observed: Q1]; the rider whose driver dropped out sees MSG-16, that a new driver is being found and they can wait or cancel [observed: docs/prd/INIT-PEL-001/1.md, REQ-17]; the kill line is more than 20% of requests reaching needs a dispatcher over the first two weeks at peak [observed: outline Q8]; time to assignment counts from the request being made [observed: intake § Context, Time to assignment]
+- options:
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | Both limits start again when the request goes back to open: three declined or unanswered offers, or 60 s from that moment, whichever comes first, then needs a dispatcher; time to assignment still counts from the rider's request | The dropped ride gets a real try with new drivers, as MSG-16 tells the rider; the desk only sees it if allocation fails again | The rider's whole wait can be their first wait plus up to 60 s more before a person sees it |
+| **B** | Both limits keep counting from when the rider made the request, so a request that comes back to open after 60 s goes straight to needs a dispatcher | The rider's wait before a person sees the request stays bounded at 60 s from the request, as for every other request | A ride dropped more than 60 s after the request lands on the desk with no new offer, adds desk work, counts toward the kill line of more than 20% reaching needs a dispatcher, and MSG-16's "a new driver is being found" is then the desk's work |
+| **C** | The limits start again from the moment it goes back to open, but shorter: two declined or unanswered offers, or 30 s, whichever comes first | A dropped rider reaches a person sooner than in A, and still gets a new offer first | New numbers nobody has data on; two 15 s offers fill the 30 s, so one silent driver costs half the try |
+
+- raiser: product-manager
+- blocks: true
+- kind: domain-state
+- answer: A — when the assigned driver goes offline or cancels before pickup, the request goes back to open and both limits start again from that moment: it goes to needs a dispatcher after three declined or unanswered offers, or 60 s from going back to open, whichever comes first. Time to assignment still counts from when the rider made the request. Why: a dropped ride is a new search, and the rider has been told a new driver is being found.
+- answered-by: owner
+- round: 2
+- applies-to: 1
+- targets: OPQ-06
+
+## Q16 — Who can take over a held request whose holder does not act · round 2, 3 of 4
+
+- question: When a dispatcher holds a request and does not offer it, and the 2-minute overdue flag fires, can anyone else take it over, and who?
+- scenario: Message MSG-18 (the overdue flag) goes to the desk and the dispatch desk lead and "says to offer it to a driver now". But requirement REQ-13 (acting on a request another dispatcher holds) refuses everyone but the holder, and only the holder can put it back in the queue (requirement REQ-26). Nothing ends the request automatically (product decision PDC-18, readiness Q4). So a request held by a dispatcher who stepped away stays with nobody able to act on it while the rider waits, and the message tells the desk lead to do something they cannot do. That fails the user-facing row R16 (a message that presumes a permission the PRD lacks), the negative-paths row R4 (capability CAP-09 has no path for a holder who does not act) and the open-questions row R9 (spec would guess). Objective line OBJ-02 says "a dispatcher can take over or reassign any request". Who holds a request was decided in outline Q12 ("only the holder can offer it; another dispatcher who tries sees that it is held and by whom"). Options A and B let someone else take a held request, so the answer names `supersedes: outline Q12`: the outline is amended through reshape before candidate 1 is revised again. Option C keeps the outline and moves the take-over to a later phase.
+- example: When the 2-minute overdue flag fires on a request a dispatcher holds, the dispatch desk lead, and only the desk lead, may take it over. The request is then held by the desk lead, who offers it to a driver. The dispatcher who held it is told the desk lead has taken the request and they need do nothing more. Other dispatchers see who holds it, as before.
+- recommendation: A — OBJ-02 is a must-hold line, so a held request nobody acts on needs someone who can take it, and A gives that power to one person only after the wait is overdue, keeping one holder at a time. B opens the race the holder rule was meant to stop, and C leaves the rider stuck and breaks OBJ-02.
+- rests-on: a dispatcher can take over or reassign any request, and once a dispatcher holds it the system stops offering it [observed: outline objective, OBJ-02]; only the holder can offer a held request and another dispatcher who tries sees it is held and by whom [observed: outline Q12]; a request 2 minutes in needs a dispatcher with no assignment is flagged overdue to the desk and the dispatch desk lead, and nothing ends it automatically [observed: Q4]; the dispatch desk lead decides when the desk steps in [observed: outline Q4]
+- options:
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | Bring in, desk lead only: once the 2-minute overdue flag fires on a held request, the dispatch desk lead (only) may take it over; it is then held by the desk lead, who offers it to a driver; the dispatcher who held it sees a new message saying the desk lead has taken the request and they need do nothing more. MSG-18 tells the desk lead they can take it over, and tells the other dispatchers who holds it | OBJ-02 holds for every request; the narrowest new permission, one person, and only after the wait is already overdue; no two dispatchers race for one request | Changes outline Q12's holder rule (reshape before the next revise); one new act and one new message for the ops console; a held request waits on the desk lead being on shift |
+| **B** | Bring in, any dispatcher: once the 2-minute overdue flag fires on a held request, any dispatcher on shift may take it over, as from the queue; the first holds it and the holder is told | The overdue request reaches whoever is free soonest | Changes outline Q12 (reshape); several dispatchers can try at once, so a second is refused with message MSG-13 (already held, by whom) again; weakens the one-holder rule you chose to stop two drivers being offered one ride |
+| **C** | Later: in the first release only the holder acts; MSG-18 tells the other dispatchers and the desk lead who holds it and to ask that dispatcher to offer it now or put it back; a desk lead's take-over of a held request goes on the PRD's Later list | Keeps the outline's states; no reshape; no new permission to build | A held request whose holder has stepped away has no bound; the rider waits; OBJ-02's "any request" does not hold for held requests in the first release, so the candidate breaks a must-hold line |
+
+- raiser: product-manager
+- blocks: true
+- kind: scope-change
+- answer: A — when the 2-minute overdue flag fires on a request a dispatcher holds, the dispatch desk lead, and only the desk lead (or whoever is acting as desk lead on that shift), may take it over. The request is then held by the desk lead, who offers it to a driver. The dispatcher who held it is told the desk lead has taken the request and they need do nothing more. Other dispatchers see who holds it, as before. supersedes: outline Q12. I accept the reshape. Why: OBJ-02 must hold for every request, and one person after an overdue wait keeps one holder at a time.
+- answered-by: owner
+- round: 2
+- applies-to: 1
+- targets: R16, R4, R9
+- supersedes: outline Q12
+
+## Q17 — How long the record of who moved each request is kept · round 2, 4 of 4
+
+- question: The record of who moved each ride request (the allocation, the driver, the rider or a named dispatcher) and when: how long is it kept, and who can read it while it is?
+- scenario: The nfr Observability line of candidate 1 says "every move of a request records its mover (the allocation, the driver, the rider or a named dispatcher) and when … so the desk lead can answer a complaint and the dashboard can count", and contract CTR-03 (a request's state changes) carries it to the allocation and the ops console only (product decision PDC-25, your Q13 answer). Answering a complaint happens after the ride, so the record is kept beyond the request, and it names drivers and dispatchers: personal data. Candidate 1 declares it as an exposure but not as a data flow, and nowhere says how long it is kept, so the data-flows row R7b fails. Keeping it is a one-way door (data kept), so it is yours. The per-driver record already has a cap: the base rule's window and never longer than 90 days until the council agrees the window (product decision PDC-05). The dashboard counts (contract CTR-04) need only counts, never names.
+- example: Every move of a ride request records who moved it (the allocation, the driver, the rider or a named dispatcher) and when. The mover is kept for 90 days, readable by the allocation and the ops console (dispatchers on shift and the dispatch desk lead), never the rider app; after 90 days each move keeps its state and time without the mover. Basis: answering complaints and counting the measures.
+- recommendation: B — It keeps the names exactly as long as the per-driver record a complaint is answered from, with a known end. A rests on a retention nobody here has checked, and C takes away the complaint the record exists for.
+- rests-on: the per-driver record is kept for the base rule's window and never longer than 90 days until the council agrees the window [observed: outline Q5]; who moved a request goes only to the allocation and the ops console, never the rider app [observed: Q13]; every move records its mover so the desk lead can answer a complaint and the dashboard can count [observed: docs/prd/INIT-PEL-001/1.md, nfr Observability]
+- options:
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | Kept with the ride request for as long as ride records are kept today, readable by the allocation and the ops console (dispatchers on shift and the desk lead) | One retention for the whole request; nothing new to expire | How long ride records are kept today is not in any paper this lane has read, so the length is unknown; dispatchers' and drivers' names may be kept far longer than a complaint needs |
+| **B** | The mover is kept for 90 days, the same cap as the per-driver record, readable by the allocation and the ops console (dispatchers on shift and the desk lead); after 90 days each move keeps its state and time without the mover | A complaint about a take-over or a cancel can be answered for as long as the per-driver record can; names go after a known time; counts are unaffected | One more expiry to build and test; a complaint raised after 90 days cannot name who moved the request |
+| **C** | The mover is not kept beyond the request: it is shown live in the ops console and used for the counts, then dropped when the request ends | The least personal data kept | After the ride, nobody can see which dispatcher took over or reassigned a request, so the desk lead cannot answer a complaint about a step-in, against what nfr Observability says the record is for |
+
+- raiser: product-manager
+- blocks: true
+- kind: data-flow
+- answer: B — every move of a ride request records who moved it (the allocation, the driver, the rider or a named dispatcher) and when. The mover is kept for 90 days, readable by the allocation and the ops console (dispatchers on shift and the dispatch desk lead), never the rider app; after 90 days each move keeps its state and time without the mover. Basis: answering complaints and counting the measures. Why: a known end, matching the per-driver record a complaint is answered from.
+- answered-by: owner
+- round: 2
+- applies-to: 1
+- targets: R7b
