@@ -1,0 +1,11 @@
+# Delivery knowledge per repo (prayog docs/delivery-file.md).
+apiVersion: prayog/v1
+kind: ServiceCatalog
+services:
+  peela-meta:            {owner: peela-pm, type: meta, description: "Programme meta repo"}
+  peela-solution-design: {owner: peela-arch, type: solution-design, description: "The design lanes' papers: impact, solution, plan, ux"}
+  peela-rides:     {owner: peela-rides, type: service, description: "Rides API; a ride's lifecycle from request to completion", providesApis: [rides-api, ride-events], consumesApis: [ride-types]}
+  peela-drivers:   {owner: peela-drivers, type: service, description: "Driver availability and last known location; tells a driver about an assignment", providesApis: [drivers-api, driver-events], consumesApis: [ride-events, ride-types]}
+  peela-rider-app: {owner: peela-rider, type: service, description: "Rider app; request a ride and follow it", consumesApis: [rides-api]}
+  peela-console:   {owner: peela-ops-tools, type: service, description: "Ops console; dispatchers assign drivers to requested rides", consumesApis: [rides-api, drivers-api]}
+  peela-common:    {owner: peela-platform, type: library, description: "Shared types library (RideStatus, DriverStatus)", providesApis: [ride-types]}
