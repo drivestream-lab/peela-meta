@@ -406,3 +406,4 @@ on-behalf-of: nikd10x
 - round: 3
 - applies-to: 2
 - targets: PDC-10, PDC-19
+- supersedes: outline Q10
