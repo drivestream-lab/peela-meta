@@ -382,3 +382,27 @@ on-behalf-of: nikd10x
 - round: 2
 - applies-to: 1
 - targets: OPQ-10
+
+## Q16 — Which takeovers the kill counts · round 3, 1 of 1
+
+- question: Does the kill line count every takeover in the per-request timing record, or only the takeovers a dispatcher chooses?
+- scenario: The red team attacked candidate 1's kill (decision PDC-10, your outline answer Q10): it fails if dispatchers take over more than 20% of peak allocations, counted from the per-request timing record (contract CTR-03; decision PDC-19, your readiness answer Q8). The kill is meant to show that dispatchers do not trust the system's allocations. But phase 1 also sends rides to a dispatcher by design: requirement REQ-14 has a dispatcher take over (state STA-03, taken-over) every allocated ride whose driver goes offline or whose rider cancels before pickup, including the request cancelled while still requested that a driver then gets (decision PDC-12), and the ride is flagged to them by message MSG-09. CTR-03 records only that a takeover happened, not why. So those forced takeovers count toward the 20% with the takeovers a dispatcher chooses. The kill could fire on allocations dispatchers trust, or a real loss of trust could hide among the forced ones. The brief gives no rate for a driver going offline after assignment or a cancellation after assignment, so how close the forced cases come to 20% is not known. This question reopens your kill (PDC-10) and the timing record (PDC-19), which only you decide. Your answer decides whether candidate 2 is a rival or a no-rival record.
+- example: Kill (PDC-10, as amended by Q16): fails if dispatchers choose to take over more than 20% of peak allocations, or the peak median time to assignment is above 90 s, in the four weeks after launch. The per-request timing record holds each takeover's cause, flagged (driver offline, cancelled before pickup, no driver within 90 s) or chosen, so the kill counts only chosen takeovers (PDC-19).
+- recommendation: A — It makes the kill measure what you set it to catch, without moving any phase 2 work forward, and it stays right whatever the forced rate is. B costs scope inside the 12 weeks that you already declined in Q9. C leaves the kill counting rides that phase 1 sends to the desk by design.
+- rests-on: in phase 1 a dispatcher takes over every allocated ride whose driver goes offline or whose rider cancels before pickup [observed: docs/prd/INIT-PEL-002/1.md REQ-14]; the timing record holds requested, allocated, taken over and cancelled before allocation, with no cause [observed: docs/prd/INIT-PEL-002/1.md CTR-03]; the kill is counted from that record [observed: readiness Q8]; the kill is meant to show allocations that are not trusted or not fast [observed: outline Q10]; you kept re-allocation in phase 2 [observed: outline Q2, Q9]
+- options:
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | Rival: the per-request timing record also holds why each takeover happened: flagged (driver offline, cancelled before pickup, or no driver within 90 s, message MSG-09) or chosen by a dispatcher. The kill counts only chosen takeovers over 20% of peak allocations. The numbers stay 20% and 90 s. | The kill counts only what it is meant to: dispatchers not trusting the system's allocations. It holds whatever the forced rate turns out to be, and the phasing stays as you set it (Q2, Q9) | One more field in the timing record, and candidate 2 goes through readiness and the comparison with candidate 1 |
+| **B** | Rival: re-allocation when an allocated driver goes offline or the ride is cancelled before pickup comes into phase 1 (the may-flex item, was scope item SCP-04), so those rides are never taken over by hand. The kill stays as written | Removes the forced takeovers from the kill and from the desk, which also serves the second city | Reopens the phasing you set in Q2 and Q9 (decisions PDC-02, PDC-09, PDC-12), and adds work inside the same 12 weeks |
+| **C** | No rival on this point: the kill counts every takeover, as candidate 1 has it. You read the 20% knowing it includes the forced cases | No change. Candidate 2 is the no-rival record | The kill's signal stays mixed. If forced takeovers are common at peak, the kill may fire on a trusted system or miss distrust |
+
+- raiser: product-manager
+- blocks: true
+- kind: success
+- answer: A. The per-request timing record holds each takeover's cause: flagged (driver offline, cancelled before pickup, or no driver within 90 s) or chosen by a dispatcher. The kill counts only chosen takeovers over 20% of peak allocations; 20% and 90 s stay. The kill should measure distrust, not the work phase 1 sends to the desk by design.
+- answered-by: owner
+- round: 3
+- applies-to: 2
+- targets: PDC-10, PDC-19
