@@ -29,13 +29,14 @@ Shapes considered (C3, Q3): **automatic allocation with step-in** (chosen); assi
 - **Rider** — makes a ride request in the rider app, may change its pickup point while it is open or offered, may cancel before or after a driver accepted (Q9, Q10, Q13).
 - **Driver** (an online driver) — receives an offer from the allocation or from a dispatcher, accepts or declines it with no penalty in the first release (Q11); may cancel before pickup after accepting; is told when the rider cancels and stays online for the next offer (Q10).
 - **Dispatcher** — sees every open request and its allocated driver in the ops console; takes over or reassigns any request; takes requests from the desk's queue, oldest first, holds them, offers them to a driver, and can put them back in the queue (Q11, Q12).
-- **Dispatch desk lead** (Farhan Sheikh) — decides when the desk steps in; reads the per-driver record to answer a driver's complaint (Q4, Q5).
+- **Dispatch desk lead** (Farhan Sheikh) — decides when the desk steps in; reads the per-driver record to answer a driver's complaint (Q4, Q5); takes over a request a dispatcher holds once its 2-minute overdue flag fires (Q14).
+- **Acting desk lead** (whoever is acting as desk lead on a shift) — may take over an overdue held request, and nothing more: never reads the per-driver record; a complaint raised on their shift waits for the desk lead (Q14, Q15).
 - **Head of operations** (Anika Rao) — raised the brief; reads the per-driver record to answer complaints; owns the ops dashboard measures.
 - **Driver partner council** (chair Ramesh Pawar) — agrees the base fairness rule; receives a monthly summary with no driver names (Q5).
 - **Legal** (outside counsel) — says whether automated allocation creates a duty to explain an allocation (parked).
 - **Riders whose request finds no driver** — their request reaches needs a dispatcher (Q6).
 
-Exposures and data flows are in the manifest (Q4, Q5, Q8, Q11, Q12).
+Exposures and data flows are in the manifest (Q4, Q5, Q8, Q11, Q12, Q14, Q15).
 
 ## outcome
 
@@ -61,13 +62,13 @@ Fails if, over the first two weeks at peak, more than 20% of requests reach need
 
 ## states
 
-The primary entity is the **ride request** (Q6, amended on reshape by Q9–Q13, carried from readiness Q2, Q3, Q10, Q11, and Q13 asked):
+The primary entity is the **ride request** (Q6, amended on reshape by Q9–Q13, carried from readiness Q2, Q3, Q10, Q11, and Q13 asked; amended again by Q14, carried from readiness Q16):
 
 - **open** — no driver offered or assigned; the rider creates it; the allocation moves it to offered; the assigned driver going offline or cancelling before pickup returns it here, or to needs a dispatcher while SCP-04 waits (Q10).
 - **offered** — put to one driver; the driver accepts (assigned) or declines, and an unanswered offer counts as a decline (back to open, next driver) (Q6).
 - **assigned** — a driver accepted, on an allocation offer or a dispatcher's offer; time to assignment ends here (Q11).
 - **cancelled before assignment** — the rider cancelled while the request had no driver: open, offered or needs a dispatcher; counted in the under-6% measure; a dispatcher holding it sees the cancel and does nothing (Q9).
-- **needs a dispatcher** — the desk has it, in its queue (held by no one, oldest first) or held by one named dispatcher; the allocation stops offering it; only the holder offers it to a driver, whose accept moves it to assigned and whose decline or no answer leaves it here; a holder can put it back in the queue (Q11, Q12).
+- **needs a dispatcher** — the desk has it, in its queue (held by no one, oldest first) or held by one named dispatcher; the allocation stops offering it; only the holder offers it to a driver, whose accept moves it to assigned and whose decline or no answer leaves it here; a holder can put it back in the queue; once the 2-minute overdue flag fires on a held request, the dispatch desk lead (or the acting desk lead) may take it over and becomes its holder, and the dispatcher who held it is told (Q11, Q12, Q14).
 - **cancelled after assignment** — the rider cancelled after a driver accepted and before pickup; the request ends there; the driver is told and stays online; not counted as cancelled before assignment (Q13).
 
 The PM's intent for the two limits, for the PRD to confirm (not outline thresholds, Q6): an offer unanswered for about 15 s counts as a decline; a request goes to needs a dispatcher after three declined or unanswered offers, or 60 s without an assignment, whichever comes first.
@@ -97,11 +98,11 @@ None: there are no live PRDs in `docs/prd/`.
 | C1 | asked | Q3 | Job written without the brief's solution words; the PM tightened job 1 to "assigned" |
 | C2 | settled | — | Brief: competitor launches April 2027; objectives 1 and 2 need allocation that scales |
 | C3 | asked | Q3 | Five shapes; automatic allocation with step-in chosen; bundle kept together |
-| C4 | asked | Q4 | Exposures (Q4, Q5, Q11, Q12) and data flows (Q5, Q8) accepted; actors added (desk lead) |
+| C4 | asked | Q4 | Exposures (Q4, Q5, Q11, Q12, Q14) and data flows (Q5, Q8, Q15) accepted; actors added (desk lead, acting desk lead) |
 | C5 | settled | — | No live PRDs in docs/prd/ |
 | C6 | asked | Q8 | Kill: more than 20% to needs a dispatcher or more than 25% of offers refused; council rule parked |
 | C7 | asked | Q8 | Brief's success lines on the ops dashboard; guardrail churn 8.5% and pulse survey 44% |
-| C8 | asked | Q6 | Six states of the ride request with movers; amended on reshape by Q9–Q12 (carried from readiness) and Q13 |
+| C8 | asked | Q6 | Six states of the ride request with movers; amended on reshape by Q9–Q12 and Q14 (carried from readiness) and Q13 |
 | C9 | asked | Q7 | All four stages in, each with its SCP items |
 | C10 | asked | Q1 | 12 weeks, by April 2027 |
 | C11 | settled | — | Brief: 680 requests an hour against 630; 19% cancelled; ₹82 lakh a year; hand assignment today |
@@ -336,6 +337,40 @@ None: there are no live PRDs in `docs/prd/`.
 - answer (owner): "A — a sixth state, "cancelled after assignment": the rider cancelled after a driver accepted and before pickup. The rider moves the request in, and it ends there. The driver is told the rider cancelled and stays online for the next offer. It is not counted as cancelled before assignment. Why: every end of a request gets one named state with one meaning and one mover, and the dashboard can tell the two cancels apart; the rider app and console already show today's cancelled status, so the extra state is cheap."
 - answered-by: owner
 
+### Q14 — Who can take over a held request whose holder does not act (round 3; targets: C8, C4; decision: scope-change; carried from readiness Q16, not asked again)
+
+- question: When a dispatcher holds a request and does not offer it, and the 2-minute overdue flag fires, can anyone else take it over, and who?
+- when: Message MSG-18 (the overdue flag) goes to the desk and the dispatch desk lead and "says to offer it to a driver now". But requirement REQ-13 (acting on a request another dispatcher holds) refuses everyone but the holder, and only the holder can put it back in the queue (requirement REQ-26). Nothing ends the request automatically (product decision PDC-18, readiness Q4). So a request held by a dispatcher who stepped away stays with nobody able to act on it while the rider waits, and the message tells the desk lead to do something they cannot do. That fails the user-facing row R16 (a message that presumes a permission the PRD lacks), the negative-paths row R4 (capability CAP-09 has no path for a holder who does not act) and the open-questions row R9 (spec would guess). Objective line OBJ-02 says "a dispatcher can take over or reassign any request". Who holds a request was decided in outline Q12 ("only the holder can offer it; another dispatcher who tries sees that it is held and by whom"). Options A and B let someone else take a held request, so the answer names `supersedes: outline Q12`: the outline is amended through reshape before candidate 1 is revised again. Option C keeps the outline and moves the take-over to a later phase.
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | Bring in, desk lead only: once the 2-minute overdue flag fires on a held request, the dispatch desk lead (only) may take it over; it is then held by the desk lead, who offers it to a driver; the dispatcher who held it sees a new message saying the desk lead has taken the request and they need do nothing more. MSG-18 tells the desk lead they can take it over, and tells the other dispatchers who holds it | OBJ-02 holds for every request; the narrowest new permission, one person, and only after the wait is already overdue; no two dispatchers race for one request | Changes outline Q12's holder rule (reshape before the next revise); one new act and one new message for the ops console; a held request waits on the desk lead being on shift |
+| **B** | Bring in, any dispatcher: once the 2-minute overdue flag fires on a held request, any dispatcher on shift may take it over, as from the queue; the first holds it and the holder is told | The overdue request reaches whoever is free soonest | Changes outline Q12 (reshape); several dispatchers can try at once, so a second is refused with message MSG-13 (already held, by whom) again; weakens the one-holder rule you chose to stop two drivers being offered one ride |
+| **C** | Later: in the first release only the holder acts; MSG-18 tells the other dispatchers and the desk lead who holds it and to ask that dispatcher to offer it now or put it back; a desk lead's take-over of a held request goes on the PRD's Later list | Keeps the outline's states; no reshape; no new permission to build | A held request whose holder has stepped away has no bound; the rider waits; OBJ-02's "any request" does not hold for held requests in the first release, so the candidate breaks a must-hold line |
+
+- example: When the 2-minute overdue flag fires on a request a dispatcher holds, the dispatch desk lead, and only the desk lead, may take it over. The request is then held by the desk lead, who offers it to a driver. The dispatcher who held it is told the desk lead has taken the request and they need do nothing more. Other dispatchers see who holds it, as before.
+- recommendation: A — OBJ-02 is a must-hold line, so a held request nobody acts on needs someone who can take it, and A gives that power to one person only after the wait is overdue, keeping one holder at a time. B opens the race the holder rule was meant to stop, and C leaves the rider stuck and breaks OBJ-02.
+- rests-on: a dispatcher can take over or reassign any request, and once a dispatcher holds it the system stops offering it [observed: outline objective, OBJ-02]; only the holder can offer a held request and another dispatcher who tries sees it is held and by whom [observed: outline Q12]; a request 2 minutes in needs a dispatcher with no assignment is flagged overdue to the desk and the dispatch desk lead, and nothing ends it automatically [observed: readiness Q4]; the dispatch desk lead decides when the desk steps in [observed: outline Q4]
+- answer (owner): "A — when the 2-minute overdue flag fires on a request a dispatcher holds, the dispatch desk lead, and only the desk lead (or whoever is acting as desk lead on that shift), may take it over. The request is then held by the desk lead, who offers it to a driver. The dispatcher who held it is told the desk lead has taken the request and they need do nothing more. Other dispatchers see who holds it, as before. supersedes: outline Q12. I accept the reshape. Why: OBJ-02 must hold for every request, and one person after an overdue wait keeps one holder at a time."
+- answered-by: owner
+- carried-from: readiness Q16
+
+### Q15 — What an acting desk lead may do besides taking over an overdue request (round 3; targets: C4; decision: data-flow)
+
+- question: When someone acts as dispatch desk lead on a shift, do they hold only the take-over of an overdue held request, or also the desk lead's reading of the per-driver record?
+- when: Your answer to readiness Q16, carried into this outline as Q14, lets the dispatch desk lead "or whoever is acting as desk lead on that shift" take over a request a dispatcher holds once the 2-minute overdue flag fires. The desk runs three shifts, so on most shifts the acting desk lead is someone other than Farhan Sheikh, most likely a dispatcher on shift. Outline Q5 made the per-driver record (each driver's offers, accepts, declines and idle time) readable by the head of operations and the dispatch desk lead to answer a driver's complaint, and kept it off dispatchers on shift so that a decline cannot turn into an informal penalty. The outline does not say whether "the dispatch desk lead" in that data flow includes whoever is acting, and who sees drivers' personal data is your decision, not the outline's.
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | Take-over only: whoever is acting as desk lead on a shift may take over an overdue held request (Q14) and nothing more; the per-driver record stays readable by the head of operations and the dispatch desk lead (Farhan Sheikh's role) only, never by an acting desk lead or a dispatcher on shift | No new reader of drivers' declines and idle time; the line Q5 drew around the shift screen holds; a complaint is answered after the ride, so it can wait for the desk lead | Two kinds of desk lead in the ops console's permissions; a complaint raised on a shift the desk lead does not work waits for them |
+| **B** | The whole role for the shift: whoever is acting as desk lead holds every desk lead power while acting, the take-over and reading the per-driver record to answer a driver's complaint | One role with one set of powers; a complaint can be answered on any shift | A dispatcher who acts as lead one day and works the shift the next has read drivers' decline counts, the informal penalty Q5 kept off the shift screen; more readers of personal data |
+
+- example: Whoever is acting as dispatch desk lead on a shift may take over a request a dispatcher holds once the 2-minute overdue flag fires, and nothing more. The per-driver record of offers, accepts, declines and idle time stays readable only by the head of operations and the dispatch desk lead, never by an acting desk lead or a dispatcher on shift.
+- recommendation: A — The take-over is what the rider needs on every shift, while a complaint is answered after the ride and can wait for the desk lead; A gives the acting lead only that. B puts drivers' decline counts in the hands of people who work the shift, which is the penalty Q5 kept out.
+- rests-on: the per-driver record is readable by the head of operations and the dispatch desk lead to answer a driver's complaint, not by dispatchers on shift [observed: outline Q5]; the dispatch desk lead, or whoever is acting as desk lead on that shift, may take over a held request once the 2-minute overdue flag fires [observed: readiness Q16]; the desk has 26 dispatchers on three shifts, 9 at each peak [observed: intake § Context, Today, in numbers]; a driver may decline an allocated ride with no penalty in the first release [observed: outline Q2]
+- answer (owner): "A — take-over only. Whoever is acting as dispatch desk lead on a shift may take over a request a dispatcher holds once the 2-minute overdue flag fires, and nothing more. The per-driver record of offers, accepts, declines and idle time stays readable only by the head of operations and the dispatch desk lead, never by an acting desk lead or a dispatcher on shift. A complaint raised on a shift the desk lead doesn't work waits for the desk lead."
+- answered-by: owner
+
 
 ## manifest
 
@@ -468,14 +503,19 @@ None: there are no live PRDs in `docs/prd/`.
       "what": "That a request in needs a dispatcher is held, and by which named dispatcher",
       "who": "Other dispatchers who try to act on it",
       "q": "Q12"
+    },
+    {
+      "what": "That the dispatch desk lead (or the acting desk lead) has taken over a request they held, and they need do nothing more",
+      "who": "The dispatcher who held the overdue request",
+      "q": "Q14"
     }
   ],
   "data_flows": [
     {
       "data": "Per-driver record of offers, accepts, declines and idle time, kept for the base rule's window and never longer than 90 days until the council agrees the window",
       "to": "the allocation",
-      "who_can_see": "The head of operations and the dispatch desk lead, to answer a driver's complaint; not dispatchers on shift",
-      "q": "Q5"
+      "who_can_see": "The head of operations and the dispatch desk lead, to answer a driver's complaint; never an acting desk lead or dispatchers on shift",
+      "q": "Q15"
     },
     {
       "data": "Monthly summary with no driver names: idle-time spread, offers and declines per driver band",
@@ -637,8 +677,8 @@ None: there are no live PRDs in `docs/prd/`.
     {
       "name": "needs a dispatcher",
       "meaning": "The desk has the request, in its queue (held by no one) or held by one named dispatcher; the allocation stops offering it",
-      "mover": "The allocation (offers run out, time runs out, or it is unavailable) puts it in the desk's queue, oldest first; a dispatcher who takes it from the queue, or takes over an allocated request, holds it; only the holder offers it to a driver, and the driver's accept moves it to assigned (a decline or no answer leaves it here); a holder can put it back in the queue; the rider's cancel moves it to cancelled before assignment",
-      "settled_by": "Q12",
+      "mover": "The allocation (offers run out, time runs out, or it is unavailable) puts it in the desk's queue, oldest first; a dispatcher who takes it from the queue, or takes over an allocated request, holds it; only the holder offers it to a driver, and the driver's accept moves it to assigned (a decline or no answer leaves it here); a holder can put it back in the queue; once the 2-minute overdue flag fires on a held request, the dispatch desk lead (or whoever is acting as desk lead on that shift) may take it over and becomes its holder, and the dispatcher who held it is told; the rider's cancel moves it to cancelled before assignment",
+      "settled_by": "Q14",
       "scope": [
         "SCP-03",
         "SCP-04"
@@ -1248,6 +1288,72 @@ None: there are no live PRDs in `docs/prd/`.
       "recommendation": "A — Your readiness Q3 answer gives this end its own meaning, kept apart from the under-6% measure, and a state with one mover is how the outline already records the other ends. B leaves that end to statuses nobody here has read, and C reverses your readiness Q2 answer.",
       "rests_on": "the rider cancelling after assignment ends the request as cancelled, not counted as cancelled before assignment, and the driver is told and stays online [observed: readiness Q3]; \"cancelled before assignment\" means the rider cancels while the request has no driver: open, offered or needs a dispatcher [observed: readiness Q2]; \"assigned\" means a driver accepted, and the request leaves allocation at pickup [observed: outline Q6]; a new state adds one for every consumer of the ride statuses [observed: readiness Q2, option B]; fewer than 6% of requests cancelled before assignment is a success line [observed: outline Q8]",
       "answer": "A — a sixth state, \"cancelled after assignment\": the rider cancelled after a driver accepted and before pickup. The rider moves the request in, and it ends there. The driver is told the rider cancelled and stays online for the next offer. It is not counted as cancelled before assignment. Why: every end of a request gets one named state with one meaning and one mover, and the dashboard can tell the two cancels apart; the rider app and console already show today's cancelled status, so the extra state is cheap.",
+      "answered_by": "owner"
+    },
+    {
+      "id": "Q14",
+      "targets": [
+        "C8",
+        "C4"
+      ],
+      "kind": "scope-change",
+      "round": 3,
+      "carried_from": "readiness Q16",
+      "question": "When a dispatcher holds a request and does not offer it, and the 2-minute overdue flag fires, can anyone else take it over, and who?",
+      "scenario": "Message MSG-18 (the overdue flag) goes to the desk and the dispatch desk lead and \"says to offer it to a driver now\". But requirement REQ-13 (acting on a request another dispatcher holds) refuses everyone but the holder, and only the holder can put it back in the queue (requirement REQ-26). Nothing ends the request automatically (product decision PDC-18, readiness Q4). So a request held by a dispatcher who stepped away stays with nobody able to act on it while the rider waits, and the message tells the desk lead to do something they cannot do. That fails the user-facing row R16 (a message that presumes a permission the PRD lacks), the negative-paths row R4 (capability CAP-09 has no path for a holder who does not act) and the open-questions row R9 (spec would guess). Objective line OBJ-02 says \"a dispatcher can take over or reassign any request\". Who holds a request was decided in outline Q12 (\"only the holder can offer it; another dispatcher who tries sees that it is held and by whom\"). Options A and B let someone else take a held request, so the answer names `supersedes: outline Q12`: the outline is amended through reshape before candidate 1 is revised again. Option C keeps the outline and moves the take-over to a later phase.",
+      "example": "When the 2-minute overdue flag fires on a request a dispatcher holds, the dispatch desk lead, and only the desk lead, may take it over. The request is then held by the desk lead, who offers it to a driver. The dispatcher who held it is told the desk lead has taken the request and they need do nothing more. Other dispatchers see who holds it, as before.",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bring in, desk lead only: once the 2-minute overdue flag fires on a held request, the dispatch desk lead (only) may take it over; it is then held by the desk lead, who offers it to a driver; the dispatcher who held it sees a new message saying the desk lead has taken the request and they need do nothing more. MSG-18 tells the desk lead they can take it over, and tells the other dispatchers who holds it",
+          "pros": "OBJ-02 holds for every request; the narrowest new permission, one person, and only after the wait is already overdue; no two dispatchers race for one request",
+          "cons": "Changes outline Q12's holder rule (reshape before the next revise); one new act and one new message for the ops console; a held request waits on the desk lead being on shift"
+        },
+        {
+          "id": "B",
+          "text": "Bring in, any dispatcher: once the 2-minute overdue flag fires on a held request, any dispatcher on shift may take it over, as from the queue; the first holds it and the holder is told",
+          "pros": "The overdue request reaches whoever is free soonest",
+          "cons": "Changes outline Q12 (reshape); several dispatchers can try at once, so a second is refused with message MSG-13 (already held, by whom) again; weakens the one-holder rule you chose to stop two drivers being offered one ride"
+        },
+        {
+          "id": "C",
+          "text": "Later: in the first release only the holder acts; MSG-18 tells the other dispatchers and the desk lead who holds it and to ask that dispatcher to offer it now or put it back; a desk lead's take-over of a held request goes on the PRD's Later list",
+          "pros": "Keeps the outline's states; no reshape; no new permission to build",
+          "cons": "A held request whose holder has stepped away has no bound; the rider waits; OBJ-02's \"any request\" does not hold for held requests in the first release, so the candidate breaks a must-hold line"
+        }
+      ],
+      "recommendation": "A — OBJ-02 is a must-hold line, so a held request nobody acts on needs someone who can take it, and A gives that power to one person only after the wait is overdue, keeping one holder at a time. B opens the race the holder rule was meant to stop, and C leaves the rider stuck and breaks OBJ-02.",
+      "rests_on": "a dispatcher can take over or reassign any request, and once a dispatcher holds it the system stops offering it [observed: outline objective, OBJ-02]; only the holder can offer a held request and another dispatcher who tries sees it is held and by whom [observed: outline Q12]; a request 2 minutes in needs a dispatcher with no assignment is flagged overdue to the desk and the dispatch desk lead, and nothing ends it automatically [observed: readiness Q4]; the dispatch desk lead decides when the desk steps in [observed: outline Q4]",
+      "answer": "A — when the 2-minute overdue flag fires on a request a dispatcher holds, the dispatch desk lead, and only the desk lead (or whoever is acting as desk lead on that shift), may take it over. The request is then held by the desk lead, who offers it to a driver. The dispatcher who held it is told the desk lead has taken the request and they need do nothing more. Other dispatchers see who holds it, as before. supersedes: outline Q12. I accept the reshape. Why: OBJ-02 must hold for every request, and one person after an overdue wait keeps one holder at a time.",
+      "answered_by": "owner"
+    },
+    {
+      "id": "Q15",
+      "targets": [
+        "C4"
+      ],
+      "kind": "data-flow",
+      "round": 3,
+      "question": "When someone acts as dispatch desk lead on a shift, do they hold only the take-over of an overdue held request, or also the desk lead's reading of the per-driver record?",
+      "scenario": "Your answer to readiness Q16, carried into this outline as Q14, lets the dispatch desk lead \"or whoever is acting as desk lead on that shift\" take over a request a dispatcher holds once the 2-minute overdue flag fires. The desk runs three shifts, so on most shifts the acting desk lead is someone other than Farhan Sheikh, most likely a dispatcher on shift. Outline Q5 made the per-driver record (each driver's offers, accepts, declines and idle time) readable by the head of operations and the dispatch desk lead to answer a driver's complaint, and kept it off dispatchers on shift so that a decline cannot turn into an informal penalty. The outline does not say whether \"the dispatch desk lead\" in that data flow includes whoever is acting, and who sees drivers' personal data is your decision, not the outline's.",
+      "example": "Whoever is acting as dispatch desk lead on a shift may take over a request a dispatcher holds once the 2-minute overdue flag fires, and nothing more. The per-driver record of offers, accepts, declines and idle time stays readable only by the head of operations and the dispatch desk lead, never by an acting desk lead or a dispatcher on shift.",
+      "options": [
+        {
+          "id": "A",
+          "text": "Take-over only: whoever is acting as desk lead on a shift may take over an overdue held request (Q14) and nothing more; the per-driver record stays readable by the head of operations and the dispatch desk lead (Farhan Sheikh's role) only, never by an acting desk lead or a dispatcher on shift",
+          "pros": "No new reader of drivers' declines and idle time; the line Q5 drew around the shift screen holds; a complaint is answered after the ride, so it can wait for the desk lead",
+          "cons": "Two kinds of desk lead in the ops console's permissions; a complaint raised on a shift the desk lead does not work waits for them"
+        },
+        {
+          "id": "B",
+          "text": "The whole role for the shift: whoever is acting as desk lead holds every desk lead power while acting, the take-over and reading the per-driver record to answer a driver's complaint",
+          "pros": "One role with one set of powers; a complaint can be answered on any shift",
+          "cons": "A dispatcher who acts as lead one day and works the shift the next has read drivers' decline counts, the informal penalty Q5 kept off the shift screen; more readers of personal data"
+        }
+      ],
+      "recommendation": "A — The take-over is what the rider needs on every shift, while a complaint is answered after the ride and can wait for the desk lead; A gives the acting lead only that. B puts drivers' decline counts in the hands of people who work the shift, which is the penalty Q5 kept out.",
+      "rests_on": "the per-driver record is readable by the head of operations and the dispatch desk lead to answer a driver's complaint, not by dispatchers on shift [observed: outline Q5]; the dispatch desk lead, or whoever is acting as desk lead on that shift, may take over a held request once the 2-minute overdue flag fires [observed: readiness Q16]; the desk has 26 dispatchers on three shifts, 9 at each peak [observed: intake § Context, Today, in numbers]; a driver may decline an allocated ride with no penalty in the first release [observed: outline Q2]",
+      "answer": "A — take-over only. Whoever is acting as dispatch desk lead on a shift may take over a request a dispatcher holds once the 2-minute overdue flag fires, and nothing more. The per-driver record of offers, accepts, declines and idle time stays readable only by the head of operations and the dispatch desk lead, never by an acting desk lead or a dispatcher on shift. A complaint raised on a shift the desk lead doesn't work waits for the desk lead.",
       "answered_by": "owner"
     }
   ],
