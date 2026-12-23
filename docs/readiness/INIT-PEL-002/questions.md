@@ -407,3 +407,26 @@ on-behalf-of: nikd10x
 - applies-to: 2
 - targets: PDC-10, PDC-19
 - supersedes: outline Q10
+
+## Q17 — Which PRD candidate to promote · round 5, 1 of 1
+
+- question: Which candidate goes on as the PRD for INIT-PEL-002: candidate 1 or candidate 2?
+- scenario: Readiness handed over both candidates. Candidate 2 was the red team's rival on one point only — the kill line counting takeovers phase 1 sends to the desk by design — and your answer (readiness Q16, carried into the outline as Q27) put that fix into the outline itself, so both candidates now carry it: decision PDC-27 (the per-request timing record holds each takeover's cause, flagged or chosen) and decision PDC-28 (the kill counts only chosen takeovers; 20% and 90 s stay). Compared row by row, the two are even on evaluation rows E1 job, E2 cost, E3 risk and E4 reversal: the same shape, the same six capabilities and 17 requirements, the same three states, the same four assumptions and the same rollback. They differ only on row E5 readiness: candidate 1 fails only readiness row R13 (catalogue seams, not material), while candidate 2 also fails row V5 (should-fix: its prose cites the outline and bare outline question numbers five times), and candidate 2's state table for STA-01 (requested) drops the movers the outline settled (a driver's 15 s silence, the 90 s flag to the desk, hand assignment while allocation cannot run), which candidate 1 keeps. Only you promote; the comparison recommends.
+- example: Promote candidate 1. Both candidates carry the same shape, kill and record since the outline took Q27; candidate 1 is the readier one (V5 passes), so it goes on as the PRD.
+- recommendation: A — What candidate 2 set out to change is now in both, so the only difference is quality, and readiness found candidate 1 readier. B promotes a should-fix finding and a thinner state table for no difference in job, cost, risk or reversal.
+- rests-on: both candidates carry PDC-27 and PDC-28 from outline Q27 [observed: docs/prd/INIT-PEL-002/1.md and 2.md § decisions]; candidate 1 fails only R13, candidate 2 fails R13 and V5 [observed: docs/readiness/INIT-PEL-002/report.md § eval]; the two have the same capabilities, requirements, states and assumptions [observed: docs/prd/INIT-PEL-002/1.md and 2.md § capabilities, requirements, states, assumptions]
+- options:
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | Promote candidate 1 (`docs/prd/INIT-PEL-002/1.md`) | Readier (only R13, not material, fails); carries the takeover cause and the chosen-only kill (PDC-27, PDC-28) like candidate 2; its state table carries the outline's movers of requested in full | Candidate 2's red-team record (its attacks and what holds) stays in candidate 2's file, not in the promoted PRD |
+| **B** | Promote candidate 2 (`docs/prd/INIT-PEL-002/2.md`) | Carries the red team's record with it (attacks on the kill, assumption ASM-01, product decision PDC-04, assumption ASM-04, product decision PDC-09, and what holds) | Fails V5 (should-fix), so its prose citations of the outline go into the live PRD unless fixed; its STA-01 row is thinner than the outline's state |
+
+- raiser: product-manager
+- blocks: true
+- kind: promote
+- answer: A. Promote candidate 1. Since the outline took Q27, both candidates carry the same shape, kill and record. Candidate 1 is the readier one: V5 passes, and its STA-01 row carries the outline's movers in full. So it goes on as the PRD.
+- answered-by: owner
+- round: 5
+- applies-to: 1, 2
+- targets: E1, E2, E3, E4, E5
