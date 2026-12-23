@@ -1,0 +1,65 @@
+{
+  "manifest_schema": 2,
+  "org": "drivestream-lab",
+  "code_host": "github",
+  "meta_repo": "peela-meta",
+  "branches": {
+    "integration": "develop",
+    "feature": "feature/{id}",
+    "release": "main"
+  },
+  "board": {
+    "name": "peela Board"
+  },
+  "repos": {
+    "peela-meta": {
+      "role": "meta",
+      "stack": "meta-pm",
+      "status": "live",
+      "required_checks": {},
+      "check_apps": {}
+    },
+    "peela-solution-design": {
+      "role": "solution-design",
+      "stack": "solution-design",
+      "status": "live",
+      "required_checks": {},
+      "check_apps": {}
+    },
+    "peela-rides": {
+      "role": "service",
+      "stack": "python-backend",
+      "status": "live",
+      "required_checks": {},
+      "check_apps": {}
+    },
+    "peela-drivers": {
+      "role": "service",
+      "stack": "python-backend",
+      "status": "live",
+      "required_checks": {},
+      "check_apps": {}
+    },
+    "peela-rider-app": {
+      "role": "frontend",
+      "stack": "nextjs-frontend",
+      "status": "live",
+      "required_checks": {},
+      "check_apps": {}
+    },
+    "peela-console": {
+      "role": "frontend",
+      "stack": "nextjs-frontend",
+      "status": "live",
+      "required_checks": {},
+      "check_apps": {}
+    },
+    "peela-common": {
+      "role": "service",
+      "stack": "python-backend",
+      "status": "live",
+      "required_checks": {},
+      "check_apps": {}
+    }
+  }
+}
