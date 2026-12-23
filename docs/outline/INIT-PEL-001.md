@@ -26,16 +26,16 @@ Shapes considered (C3, Q3): **automatic allocation with step-in** (chosen); assi
 
 ## actors
 
-- **Rider** — makes a ride request in the rider app, may change its pickup point while it is open or offered, may cancel.
-- **Driver** (an online driver) — receives an offer, accepts or declines it with no penalty in the first release.
-- **Dispatcher** — sees every open request and its allocated driver in the ops console; takes over or reassigns any request.
+- **Rider** — makes a ride request in the rider app, may change its pickup point while it is open or offered, may cancel before or after a driver accepted (Q9, Q10, Q13).
+- **Driver** (an online driver) — receives an offer from the allocation or from a dispatcher, accepts or declines it with no penalty in the first release (Q11); may cancel before pickup after accepting; is told when the rider cancels and stays online for the next offer (Q10).
+- **Dispatcher** — sees every open request and its allocated driver in the ops console; takes over or reassigns any request; takes requests from the desk's queue, oldest first, holds them, offers them to a driver, and can put them back in the queue (Q11, Q12).
 - **Dispatch desk lead** (Farhan Sheikh) — decides when the desk steps in; reads the per-driver record to answer a driver's complaint (Q4, Q5).
 - **Head of operations** (Anika Rao) — raised the brief; reads the per-driver record to answer complaints; owns the ops dashboard measures.
 - **Driver partner council** (chair Ramesh Pawar) — agrees the base fairness rule; receives a monthly summary with no driver names (Q5).
 - **Legal** (outside counsel) — says whether automated allocation creates a duty to explain an allocation (parked).
 - **Riders whose request finds no driver** — their request reaches needs a dispatcher (Q6).
 
-Exposures and data flows are in the manifest (Q4, Q5, Q8).
+Exposures and data flows are in the manifest (Q4, Q5, Q8, Q11, Q12).
 
 ## outcome
 
@@ -61,17 +61,18 @@ Fails if, over the first two weeks at peak, more than 20% of requests reach need
 
 ## states
 
-The primary entity is the **ride request** (Q6):
+The primary entity is the **ride request** (Q6, amended on reshape by Q9–Q13, carried from readiness Q2, Q3, Q10, Q11, and Q13 asked):
 
-- **open** — no driver offered or assigned; the rider creates it; the allocation moves it to offered.
-- **offered** — put to one driver; the driver accepts (assigned) or declines, and an unanswered offer counts as a decline (back to open, next driver).
-- **assigned** — a driver accepted; time to assignment ends here.
-- **cancelled before assignment** — the rider cancelled while open or offered.
-- **needs a dispatcher** — a person holds it (no eligible driver accepted, a dispatcher took it over or reassigns it, or the allocation is unavailable); the allocation stops offering it; the dispatcher's assignment moves it to assigned.
+- **open** — no driver offered or assigned; the rider creates it; the allocation moves it to offered; the assigned driver going offline or cancelling before pickup returns it here, or to needs a dispatcher while SCP-04 waits (Q10).
+- **offered** — put to one driver; the driver accepts (assigned) or declines, and an unanswered offer counts as a decline (back to open, next driver) (Q6).
+- **assigned** — a driver accepted, on an allocation offer or a dispatcher's offer; time to assignment ends here (Q11).
+- **cancelled before assignment** — the rider cancelled while the request had no driver: open, offered or needs a dispatcher; counted in the under-6% measure; a dispatcher holding it sees the cancel and does nothing (Q9).
+- **needs a dispatcher** — the desk has it, in its queue (held by no one, oldest first) or held by one named dispatcher; the allocation stops offering it; only the holder offers it to a driver, whose accept moves it to assigned and whose decline or no answer leaves it here; a holder can put it back in the queue (Q11, Q12).
+- **cancelled after assignment** — the rider cancelled after a driver accepted and before pickup; the request ends there; the driver is told and stays online; not counted as cancelled before assignment (Q13).
 
-A driver going offline or the rider cancelling after assignment sends it back to open, or to needs a dispatcher while SCP-04 waits. The PM's intent for the two limits, for the PRD to confirm (not outline thresholds, Q6): an offer unanswered for about 15 s counts as a decline; a request goes to needs a dispatcher after three declined or unanswered offers, or 60 s without an assignment, whichever comes first.
+The PM's intent for the two limits, for the PRD to confirm (not outline thresholds, Q6): an offer unanswered for about 15 s counts as a decline; a request goes to needs a dispatcher after three declined or unanswered offers, or 60 s without an assignment, whichever comes first.
 
-Lifecycle (C9, Q7): **create** in (SCP-01); **change** in — only the pickup point, only while open or offered: it withdraws any offer and allocation starts again (SCP-01); car type and drop-off do not change, the rider cancels and requests again; **retire** in — the request leaves allocation once assigned or cancelled (SCP-01); **dependency lost** in — the driver going offline (SCP-04, may flex), and while the allocation is unavailable every open request goes to needs a dispatcher and the desk assigns by hand (SCP-03).
+Lifecycle (C9, Q7): **create** in (SCP-01); **change** in — only the pickup point, only while open or offered: it withdraws any offer and allocation starts again (SCP-01); car type and drop-off do not change, the rider cancels and requests again; **retire** in — the request leaves allocation once assigned, cancelled before assignment, or cancelled after assignment (SCP-01, SCP-04); **dependency lost** in — the driver going offline (SCP-04, may flex), and while the allocation is unavailable every open request goes to needs a dispatcher and the desk assigns by hand (SCP-03).
 
 ## budget
 
@@ -79,7 +80,7 @@ Lifecycle (C9, Q7): **create** in (SCP-01); **change** in — only the pickup po
 
 ## scope
 
-Intent: every ride request gets a driver without a dispatcher, at peak too (Q2). In: SCP-01, SCP-02, SCP-03, SCP-04 (first release must: SCP-01, SCP-03; may flex: SCP-02 beyond the base rule, SCP-04). Out: seven items, each with why, in the manifest. Later (phase 2): consequences for frequent declines (after the council); a driver-facing explanation (after legal); fairness tuning beyond the base rule; showing the drop-off area before acceptance if post-accept cancellations rise (Q4); SCP-04 if it flexed. Settled by Q2 (and Q4 for the drop-off item).
+Intent: every ride request gets a driver without a dispatcher, at peak too (Q2). In: SCP-01, SCP-02, SCP-03, SCP-04 — "the ride cancelled before pickup" in SCP-04 is either party's cancel after a driver accepted (Q10) (first release must: SCP-01, SCP-03; may flex: SCP-02 beyond the base rule, SCP-04). Out: seven items, each with why, in the manifest. Later (phase 2): consequences for frequent declines (after the council); a driver-facing explanation (after legal); fairness tuning beyond the base rule; showing the drop-off area before acceptance if post-accept cancellations rise (Q4); SCP-04 if it flexed. Settled by Q2 (and Q4 for the drop-off item).
 
 ## assumptions
 
@@ -96,15 +97,15 @@ None: there are no live PRDs in `docs/prd/`.
 | C1 | asked | Q3 | Job written without the brief's solution words; the PM tightened job 1 to "assigned" |
 | C2 | settled | — | Brief: competitor launches April 2027; objectives 1 and 2 need allocation that scales |
 | C3 | asked | Q3 | Five shapes; automatic allocation with step-in chosen; bundle kept together |
-| C4 | asked | Q4 | Exposures (Q4, Q5) and data flows (Q5, Q8) accepted; actors added (desk lead) |
+| C4 | asked | Q4 | Exposures (Q4, Q5, Q11, Q12) and data flows (Q5, Q8) accepted; actors added (desk lead) |
 | C5 | settled | — | No live PRDs in docs/prd/ |
 | C6 | asked | Q8 | Kill: more than 20% to needs a dispatcher or more than 25% of offers refused; council rule parked |
 | C7 | asked | Q8 | Brief's success lines on the ops dashboard; guardrail churn 8.5% and pulse survey 44% |
-| C8 | asked | Q6 | Five states of the ride request with movers |
+| C8 | asked | Q6 | Six states of the ride request with movers; amended on reshape by Q9–Q12 (carried from readiness) and Q13 |
 | C9 | asked | Q7 | All four stages in, each with its SCP items |
 | C10 | asked | Q1 | 12 weeks, by April 2027 |
 | C11 | settled | — | Brief: 680 requests an hour against 630; 19% cancelled; ₹82 lakh a year; hand assignment today |
-| C12 | asked | Q2 | In SCP-01–04 (must SCP-01, SCP-03); later and out named |
+| C12 | asked | Q2 | In SCP-01–04 (must SCP-01, SCP-03); later and out named; SCP-04's cancel read by Q10 |
 
 ## questions
 
@@ -246,6 +247,95 @@ None: there are no live PRDs in `docs/prd/`.
 - answer (owner): "A, with my own kill number and the survey fact. Success (at peak, over the four weeks after launch, on the ops dashboard): median time to assignment under 30 s; fewer than 6% of requests cancelled before assignment; the desk handles the same volume or more with no extra dispatchers. Guardrail: 30-day driver churn not above 8.5% over the same weeks; and no more than 44% of drivers saying assignments are unfair in the driver pulse survey four weeks after launch. Kill (my numbers, yours were close): fails if, over the first two weeks at peak, more than 20% of requests reach needs a dispatcher, or more than 25% of offers are declined or unanswered — the rule offers rides drivers refuse, so requests cycle and fall back to the desk. 20% because the desk only gets headroom back if four in five requests never need it. Fact for the survey (from Anika Rao, ops, today): the driver survey runs quarterly (September, December, March, June); ops will run a short pulse survey of the same question four weeks after launch, so the guardrail does not wait for the next quarter. Why not C: 70% "fair" is the board's year-end target; one release on the council's base rule should hold the line, not be judged on the full swing."
 - answered-by: owner
 
+### Q9 — A rider cancelling while a dispatcher holds the request (round 3; targets: C8; decision: domain-state; carried from readiness Q2, not asked again)
+
+- question: When the rider cancels while their request is in needs a dispatcher, which state does it end in, and is it counted as cancelled before assignment?
+- when: Open question OPQ-02 (a cancel while held, blocking, yours): requirement REQ-16 (the rider cancels) covers a cancel while the request is open or offered only, and says "a cancel while a dispatcher holds it follows OPQ-02". The state STA-04 (cancelled before assignment) carries the outline's words "the rider cancelled while open or offered", so a request in STA-05 (needs a dispatcher) that the rider cancels fits none of the five states. The brief's glossary is wider: "cancelled before assignment: the rider cancels while the request has no driver yet". Option A widens STA-04 from the outline's words to the glossary's. That changes a state the outline decided (outline Q6), so the answer names it (`supersedes: outline Q6`) and the outline is amended through reshape before the PRD carries it. Option C keeps the outline's states as they are.
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | The request goes to cancelled before assignment (STA-04, widened to "while the request has no driver: open, offered or needs a dispatcher"); it counts in the under-6% cancellation measure; the dispatcher holding it sees that the rider cancelled and need do nothing; the rider sees MSG-15 (the cancel is confirmed, they can request again) | Matches the brief's glossary; the success measure counts every rider who gave up before a driver, including the ones the desk was too slow for | Changes the outline's state meaning, so the outline is amended (reshape) before the next candidate |
+| **B** | A sixth state, "cancelled while held", kept out of the cancellation measure; otherwise as A | The cancellation measure stays exactly the outline's | Hides riders the desk was too slow for from the under-6% line; adds a state for every consumer of the ride statuses; also changes the outline's states (reshape) |
+| **C** | The rider cannot cancel while a dispatcher holds the request: the cancel is refused with MSG-14 (says what cannot be done now and to wait), and the dispatcher assigns or the rider waits | Keeps the outline's five states unchanged; no reshape | A rider who wants to leave is held in the app against their will, the opposite of what the item is for; they will close the app anyway, and the request is assigned to a driver who finds no rider |
+
+- example: When the rider cancels while their request is in needs a dispatcher, the request is cancelled before assignment, the same as a cancel while open or offered: it counts in the share of requests cancelled before assignment. The dispatcher holding it sees that the rider cancelled and need do nothing; the rider sees that the request is cancelled and that they can request again.
+- recommendation: A — A rider who gives up while the desk holds their request is exactly the cancellation the item exists to cut, so the measure must count it, and the brief's own glossary already calls it cancelled before assignment. B hides that failure, and C traps the rider and sends a driver to an empty pickup.
+- rests-on: cancelled before assignment means the rider cancels while the request has no driver yet [observed: intake § Context, Cancelled before assignment]; the outline's state reads "the rider cancelled while open or offered" [observed: outline Q6]; fewer than 6% of requests cancelled before assignment is a success line [observed: outline Q8]
+- answer (owner): "A — a rider cancelling while the request is in needs a dispatcher ends in cancelled before assignment, widened to "the rider cancels while the request has no driver: open, offered or needs a dispatcher"; it counts in the under-6% measure; the dispatcher holding it sees that the rider cancelled and does nothing; the rider sees the cancel confirmed and that they can request again. supersedes: outline Q6. I accept that this amends the outline (reshape) — the glossary already meant this. Why: a rider who gives up while the desk holds them is exactly the cancellation this item exists to cut; hiding it or trapping the rider is worse."
+- answered-by: owner
+- carried-from: readiness Q2
+
+### Q10 — Who "the ride cancelled before pickup" is, and where each cancel goes (round 3; targets: C8, C12; decision: domain-state; carried from readiness Q3, not asked again)
+
+- question: In scope item SCP-04, is "the ride cancelled before pickup" the assigned driver cancelling, the rider cancelling after assignment, or both, and where does each one send the request?
+- when: Open question OPQ-03 (blocking, yours): scope item SCP-04 (an allocated driver going offline, or the ride cancelled before pickup) does not say who cancels. Requirement REQ-18 (the ride cancelled after assignment) and journey JRN-06 (the allocated driver drops out before pickup) wait on it. The outline's states (outline Q6) read "a driver going offline or the rider cancelling after assignment sends it back to open", so as written a rider who cancels after a driver accepted would have their request offered to drivers again. Options A and B change that outline line, so the answer names it (`supersedes: outline Q6`). Your Q2 answer already amends the same outline question through reshape. Option C keeps the outline's words.
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | Both are covered, differently. The assigned driver cancelling before pickup sends the request back to open (domain state STA-01) and allocation starts again, or to needs a dispatcher (domain state STA-05) while SCP-04 waits, and the rider sees MSG-16 (their driver cannot come, a new driver is being found). The rider cancelling after assignment ends the request: it leaves allocation as cancelled, is not counted as cancelled before assignment, and the driver is told the rider cancelled and stays online for the next offer | Each cancel has one meaning; a driver cancel never strands the rider; a rider cancel never sends a driver to an empty pickup; the driver goes back to the pool at once | Changes the outline's line on a rider cancel after assignment; one new driver message |
+| **B** | SCP-04's "cancelled before pickup" is the assigned driver cancelling only, handled as in A; a rider cancelling after assignment is not this item's: it works as it does today, with nothing new for the driver | Narrowest; no new message | Leaves unsaid whether a driver whose rider cancelled is offered the next ride at once, which the allocation needs to know; still changes the outline's line |
+| **C** | As the outline reads: either cancel after assignment sends the request back to open and allocation starts again | Keeps the outline's words; no change to outline Q6 from this answer | A rider who cancelled gets their request offered to new drivers, who drive to a pickup where nobody is waiting |
+
+- example: The ride cancelled before pickup is either party's cancel after a driver accepted. When the assigned driver cancels before pickup, the request goes back to open and allocation starts again (or to needs a dispatcher while SCP-04 waits), and the rider sees that their driver can no longer come and a new driver is being found. When the rider cancels after assignment, the request ends as cancelled, is not counted as cancelled before assignment, and the driver is told the rider cancelled and stays online for the next offer.
+- recommendation: A — A driver's cancel and a rider's cancel mean opposite things for the request, so they need opposite moves, and the allocation must know the driver is free again. B leaves the driver's return to the pool unsaid, and C sends drivers to riders who have left.
+- rests-on: the outline reads "a driver going offline or the rider cancelling after assignment sends it back to open, or to needs a dispatcher while SCP-04 waits" [observed: outline Q6]; SCP-04 may flex to phase 2 with dispatchers handling these cases by hand [observed: outline Q2]; a ride request is open until a driver is assigned or the rider cancels [observed: intake § Context, Ride request]
+- answer (owner): "A — the ride cancelled before pickup is either party's cancel after a driver accepted. The assigned driver cancelling before pickup sends the request back to open and allocation starts again (or to needs a dispatcher while SCP-04 waits); the rider sees that their driver can no longer come and a new driver is being found. The rider cancelling after assignment ends the request as cancelled, not counted as cancelled before assignment; the driver is told the rider cancelled and stays online for the next offer. supersedes: outline Q6. Why: the two cancels mean opposite things; my outline line sending a rider's own cancel back to open was wrong."
+- answered-by: owner
+- carried-from: readiness Q3
+
+### Q11 — Can a driver refuse a dispatcher's assignment (round 3; targets: C8, C4; decision: domain-state; carried from readiness Q10, not asked again)
+
+- question: When a dispatcher assigns a held request to a driver, does that driver accept or decline it as they would an offer, or is the dispatcher's assignment final?
+- when: Requirement REQ-09 (a request in needs a dispatcher) moves it to assigned (domain state STA-03) on the dispatcher's assignment, and the driver sees message MSG-09 ("a dispatcher assigned them this ride"). Nothing lets that driver accept or decline. But STA-03 means "a driver has accepted the request; time to assignment ends here". Today a driver can refuse a dispatcher's call, and 11% of calls are refused. Your outline Q4 fact says the dispatcher reads out the pickup and the drop-off area and gives the rider's name only after the driver says yes. Candidate 1 leaves this unsaid, so spec would guess what the driver sees and whether they can say no. That leaves the negative-paths row R4 (a driver refusing the assignment has no path) and the open-questions row R9 (a guess-point with no open question) failing.
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | A dispatcher's assignment reaches the driver as an offer: they see the pickup point and its distance and accept or decline, with no penalty, within the 15 s offer window. On accept the request is assigned (STA-03), time to assignment ends, and they see the rider's first name, pickup and drop-off (MSG-09). On a decline or no answer the request stays in needs a dispatcher, and the dispatcher sees that the driver declined and picks another | Assigned keeps one meaning (a driver accepted); no-penalty declines hold for every ride; the desk no longer phones drivers | A held request can take more than one try at the desk; one more message, to the dispatcher whose driver declined |
+| **B** | As today: the dispatcher agrees the ride with the driver by phone first, then assigns it in the ops console; the assignment is final when made, and the driver sees MSG-09 | No new path; the closest to how the desk works now | Every held request costs a call; the driver's yes is never in the system, so time to assignment ends when the dispatcher types it, not when the driver accepted |
+| **C** | The dispatcher's assignment is final with no accept: the driver sees MSG-09 and must take the ride | Fastest for the desk; one try per held request | A driver who cannot take it has no way to say so; contradicts assigned meaning "a driver accepted", and works against no-penalty declines in the first release |
+
+- example: When a dispatcher assigns a held request, the chosen driver receives it as an offer: the pickup point and its distance, to accept or decline with no penalty within 15 s. If they accept, the request is assigned and they see the rider's first name, pickup and drop-off. If they decline or do not answer, the request stays in needs a dispatcher and the dispatcher is told the driver declined, so they can choose another driver.
+- recommendation: A — It keeps assigned meaning accepted, which the time-to-assignment measure needs, and gives every driver the same no-penalty decline whoever offered the ride. B keeps the desk on the phone and loses the accept from the record, and C takes away a refusal drivers have today.
+- rests-on: today a driver can refuse a dispatcher's call, and 11% of calls are refused [observed: intake § Context, Not known yet]; on a call today the dispatcher reads out the pickup and the drop-off area and gives the rider's name only after the driver says yes [observed: outline Q4]; time to assignment ends when a driver is assigned (accepted) [observed: intake § Context, Time to assignment]; a driver may decline an allocated ride with no penalty in the first release [observed: outline Q2]; an offer unanswered for 15 s counts as a decline [observed: Q1]
+- answer (owner): "A — when a dispatcher assigns a held request, the chosen driver receives it as an offer: the pickup point and its distance, to accept or decline with no penalty within 15 s. If they accept, the request is assigned and they see the rider's first name, pickup and drop-off. If they decline or do not answer, the request stays in needs a dispatcher and the dispatcher is told the driver declined, so they can choose another driver. supersedes: outline Q6 (the dispatcher's assignment no longer moves it straight to assigned). Why: assigned must mean a driver accepted, for the measure and for no-penalty declines; and the desk stops phoning drivers."
+- answered-by: owner
+- carried-from: readiness Q10
+
+### Q12 — Who holds a request that reaches the desk (round 3; targets: C8, C4; decision: domain-state; carried from readiness Q11, not asked again)
+
+- question: When the allocation sends a request to needs a dispatcher, is it held by a named dispatcher or does it wait in the desk's queue until one takes it, and what stops two dispatchers acting on it at once?
+- when: The domain state STA-05 (needs a dispatcher) means "a person holds the request". Requirement REQ-07 (offers run out, time runs out, or no eligible driver) moves a request there with no person named: the desk sees it flagged. Requirement REQ-13 (a second dispatcher is refused on a request "another dispatcher already holds") and message MSG-13 ("already held, and by whom") read "holds" as one named dispatcher. So the one state is read two ways, and the states row R17 fails. With your Q10 answer a dispatcher's assignment is now an offer to a driver, and requirement REQ-03 allows at most one driver offered at a time. If two dispatchers could act on the same queued request, two drivers could be offered it at once.
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | One state, two moments: a request the allocation sends to needs a dispatcher waits in the desk's queue, held by no one; the first dispatcher who takes it becomes its holder, and others see who holds it (a second is refused with MSG-13); a dispatcher who takes over an allocated request holds it at once; a holder can put a request back in the queue. STA-05 then means "the desk has the request, in its queue or held by a named dispatcher; the allocation stops offering it" | Every request in the desk has one meaning and at most one holder; no two dispatchers can offer it to two drivers; matches how the desk picks work today | Rewords STA-05 from the outline's words (`supersedes: outline Q6`); one more act (put back in the queue) for the console |
+| **B** | Every request reaching needs a dispatcher is given at once to a named dispatcher on shift, in turn; nobody else may act on it unless they take it over | Keeps "a person holds it" literally true at every moment | Needs the desk's shift roster, which candidate 1 does not have; a busy dispatcher gets requests an idle one could take, so held waits grow at peak |
+| **C** | No holder: any dispatcher may act on any request in needs a dispatcher, and the first driver's accept wins; a second dispatcher's offer is withdrawn | No taking step; the fastest for one request | Two drivers can be offered the same request at once, against REQ-03; MSG-13 and REQ-13 lose their meaning; also rewords STA-05 |
+
+- example: A request in needs a dispatcher is either in the desk's queue, held by no one, or held by one named dispatcher. A request the allocation sends to the desk waits in the queue until a dispatcher takes it; a dispatcher who takes over an allocated request holds it at once. Only the holder can offer it to a driver; another dispatcher who tries sees that it is held and by whom. A holder can put the request back in the queue.
+- recommendation: A — It gives the state one meaning while keeping at most one driver offered at a time, which your Q10 answer made a live risk at the desk. B needs a roster this item does not have and slows the desk at peak, and C lets two drivers race for one ride.
+- rests-on: needs a dispatcher means "a person holds the request: no eligible driver accepted, a dispatcher took it over or chose to reassign it, or the allocation is unavailable" [observed: outline Q6]; a second dispatcher is refused on a request another dispatcher already holds, and a request is offered to at most one driver at a time [observed: docs/prd/INIT-PEL-001/1.md, REQ-13 and REQ-03]; a dispatcher's assignment reaches the driver as an offer [observed: Q10]
+- answer (owner): "A — a request in needs a dispatcher is either in the desk's queue, held by no one, or held by one named dispatcher. A request the allocation sends to the desk waits in the queue, oldest first, until a dispatcher takes it; a dispatcher who takes over an allocated request holds it at once. Only the holder can offer it to a driver; another dispatcher who tries sees that it is held and by whom. A holder can put the request back in the queue. The 2-minute overdue flag (Q4) counts from when the request entered needs a dispatcher, whether queued or held. supersedes: outline Q6. Why: one meaning for the state and never two drivers offered one ride; it is how the desk picks work today."
+- answered-by: owner
+- carried-from: readiness Q11
+
+### Q13 — Where a request ends when the rider cancels after a driver accepted (round 3; targets: C8; decision: domain-state)
+
+- question: When the rider cancels after a driver accepted, is that a state of its own in the outline's states of a ride request, or does the request just leave allocation?
+- when: Your answer to readiness Q3 (carried into the outline as Q10) says that the rider cancelling after assignment "ends the request as cancelled, not counted as cancelled before assignment", and that the driver is told and stays online for the next offer. The outline's five states (outline Q6) have no state for that end. "Assigned" (a driver accepted) says only that the request leaves allocation at pickup. Your readiness Q2 answer widened "cancelled before assignment" to mean "the rider cancels while the request has no driver: open, offered or needs a dispatcher", so this cancel cannot land there. C8 (domain states) needs every state the shape touches named, with its meaning and who moves it. Your answer gives the move but not whether it is a state, and the outline cannot decide that for you. Readiness Q2 already noted that a new state adds one for every consumer of the ride statuses.
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | A sixth state, "cancelled after assignment": the rider cancelled after a driver accepted and before pickup. The rider moves the request in, and it ends there. The driver is told the rider cancelled and stays online for the next offer. It is not counted as cancelled before assignment | Every way a request ends has one named state with one meaning and one mover; the ops dashboard tells the two cancels apart by state | One more state for every consumer of the ride statuses (the rider app, the ops console) to show |
+| **B** | No new state: the rider's cancel moves the request out of assigned and out of allocation (the lifecycle's retire stage), into whatever cancelled status a ride has today. The outline keeps five states | Five states; this answer adds nothing new for the ride-status consumers | The end of a request the allocation touched has no meaning or mover in the outline, so the PRD and spec must take it from today's ride statuses, which nobody in this lane has read |
+| **C** | One "cancelled" state for both cancels: the rider cancelled before pickup, and the state records whether a driver had accepted. The under-6% line counts only the cancels with no driver | One state for one rider act | Undoes the meaning you gave "cancelled before assignment" in readiness Q2; the success measure then depends on a recorded field, not on the state |
+
+- example: Cancelled after assignment: the rider cancelled after a driver accepted and before pickup. The rider moves the request in, and it ends there. The driver is told the rider cancelled and stays online for the next offer. It is not counted as cancelled before assignment.
+- recommendation: A — Your readiness Q3 answer gives this end its own meaning, kept apart from the under-6% measure, and a state with one mover is how the outline already records the other ends. B leaves that end to statuses nobody here has read, and C reverses your readiness Q2 answer.
+- rests-on: the rider cancelling after assignment ends the request as cancelled, not counted as cancelled before assignment, and the driver is told and stays online [observed: readiness Q3]; "cancelled before assignment" means the rider cancels while the request has no driver: open, offered or needs a dispatcher [observed: readiness Q2]; "assigned" means a driver accepted, and the request leaves allocation at pickup [observed: outline Q6]; a new state adds one for every consumer of the ride statuses [observed: readiness Q2, option B]; fewer than 6% of requests cancelled before assignment is a success line [observed: outline Q8]
+- answer (owner): "A — a sixth state, "cancelled after assignment": the rider cancelled after a driver accepted and before pickup. The rider moves the request in, and it ends there. The driver is told the rider cancelled and stays online for the next offer. It is not counted as cancelled before assignment. Why: every end of a request gets one named state with one meaning and one mover, and the dashboard can tell the two cancels apart; the rider app and console already show today's cancelled status, so the extra state is cheap."
+- answered-by: owner
+
 
 ## manifest
 
@@ -256,7 +346,8 @@ None: there are no live PRDs in `docs/prd/`.
   "read": [
     "brief",
     ".prayog/programme.json",
-    ".prayog/service-catalog-drivestream-lab.yaml"
+    ".prayog/service-catalog-drivestream-lab.yaml",
+    "docs/readiness/INIT-PEL-001/questions.md"
   ],
   "jobs": [
     {
@@ -362,6 +453,21 @@ None: there are no live PRDs in `docs/prd/`.
       "what": "A one-line reason the rule gives for one allocation (never the driver's counts)",
       "who": "A dispatcher stepping in on that request",
       "q": "Q5"
+    },
+    {
+      "what": "A dispatcher's offer of a held request: the pickup point and its distance (the rider's first name and drop-off only after the driver accepts)",
+      "who": "The driver the dispatcher offers it to, including one who declines",
+      "q": "Q11"
+    },
+    {
+      "what": "That the driver declined or did not answer that one dispatcher's offer (never the driver's counts)",
+      "who": "The dispatcher who made the offer",
+      "q": "Q11"
+    },
+    {
+      "what": "That a request in needs a dispatcher is held, and by which named dispatcher",
+      "who": "Other dispatchers who try to act on it",
+      "q": "Q12"
     }
   ],
   "data_flows": [
@@ -422,8 +528,8 @@ None: there are no live PRDs in `docs/prd/`.
       },
       {
         "id": "SCP-04",
-        "what": "An allocated driver going offline, or the ride cancelled before pickup (may flex to phase 2; dispatchers handle these by hand until then)",
-        "settled_by": "Q2"
+        "what": "An allocated driver going offline, or the ride cancelled before pickup by either party after a driver accepted (may flex to phase 2; dispatchers handle these by hand until then)",
+        "settled_by": "Q10"
       }
     ],
     "out": [
@@ -490,8 +596,8 @@ None: there are no live PRDs in `docs/prd/`.
     {
       "name": "open",
       "meaning": "The rider has asked for a car now and no driver is offered or assigned",
-      "mover": "The rider creates it; the allocation moves it to offered; the rider's cancel moves it to cancelled before assignment; a driver going offline or a cancel after assignment returns it here",
-      "settled_by": "Q6",
+      "mover": "The rider creates it; the allocation moves it to offered; the rider's cancel moves it to cancelled before assignment; the assigned driver going offline or cancelling before pickup returns it here (or to needs a dispatcher while SCP-04 waits)",
+      "settled_by": "Q10",
       "scope": [
         "SCP-01",
         "SCP-04"
@@ -500,7 +606,7 @@ None: there are no live PRDs in `docs/prd/`.
     {
       "name": "offered",
       "meaning": "The allocation has put the request to one driver, who has not yet answered",
-      "mover": "The allocation moves it in; the driver accepts (to assigned) or declines; an unanswered offer counts as a decline (back to open, next driver); after repeated declines or too long without assignment it moves to needs a dispatcher",
+      "mover": "The allocation moves it in; the driver accepts (to assigned) or declines; an unanswered offer counts as a decline (back to open, next driver); after repeated declines or too long without assignment it moves to needs a dispatcher; a pickup change withdraws the offer; the rider's cancel moves it to cancelled before assignment",
       "settled_by": "Q6",
       "scope": [
         "SCP-01",
@@ -510,8 +616,8 @@ None: there are no live PRDs in `docs/prd/`.
     {
       "name": "assigned",
       "meaning": "A driver has accepted the request; time to assignment ends here",
-      "mover": "The driver's accept, or a dispatcher's assignment, moves it in; it leaves allocation at pickup; the driver going offline or a cancel after assignment moves it back to open, or to needs a dispatcher while SCP-04 waits",
-      "settled_by": "Q6",
+      "mover": "The driver's accept of an allocation offer or of a dispatcher's offer moves it in; it leaves allocation at pickup; the driver going offline or cancelling before pickup moves it back to open, or to needs a dispatcher while SCP-04 waits; the rider's cancel moves it to cancelled after assignment",
+      "settled_by": "Q11",
       "scope": [
         "SCP-01",
         "SCP-03",
@@ -520,20 +626,30 @@ None: there are no live PRDs in `docs/prd/`.
     },
     {
       "name": "cancelled before assignment",
-      "meaning": "The rider cancelled while the request had no driver (open or offered)",
-      "mover": "The rider",
-      "settled_by": "Q6",
+      "meaning": "The rider cancelled while the request had no driver: open, offered or needs a dispatcher; counted in the share cancelled before assignment",
+      "mover": "The rider; a dispatcher holding it sees that the rider cancelled and does nothing",
+      "settled_by": "Q9",
       "scope": [
-        "SCP-01"
+        "SCP-01",
+        "SCP-03"
       ]
     },
     {
       "name": "needs a dispatcher",
-      "meaning": "A person holds the request: no eligible driver accepted, a dispatcher took it over or chose to reassign it, or the allocation is unavailable; the allocation stops offering it",
-      "mover": "The allocation (offers run out, or it is unavailable) or a dispatcher (takes over, reassigns) moves it in; the dispatcher's assignment moves it to assigned",
-      "settled_by": "Q6",
+      "meaning": "The desk has the request, in its queue (held by no one) or held by one named dispatcher; the allocation stops offering it",
+      "mover": "The allocation (offers run out, time runs out, or it is unavailable) puts it in the desk's queue, oldest first; a dispatcher who takes it from the queue, or takes over an allocated request, holds it; only the holder offers it to a driver, and the driver's accept moves it to assigned (a decline or no answer leaves it here); a holder can put it back in the queue; the rider's cancel moves it to cancelled before assignment",
+      "settled_by": "Q12",
       "scope": [
         "SCP-03",
+        "SCP-04"
+      ]
+    },
+    {
+      "name": "cancelled after assignment",
+      "meaning": "The rider cancelled after a driver accepted and before pickup; the request ends; not counted as cancelled before assignment",
+      "mover": "The rider; the driver is told the rider cancelled and stays online for the next offer",
+      "settled_by": "Q13",
+      "scope": [
         "SCP-04"
       ]
     }
@@ -559,7 +675,8 @@ None: there are no live PRDs in `docs/prd/`.
         "scope": "in",
         "q": "Q7",
         "scp": [
-          "SCP-01"
+          "SCP-01",
+          "SCP-04"
         ]
       },
       "dependency-lost": {
@@ -949,6 +1066,188 @@ None: there are no live PRDs in `docs/prd/`.
       "recommendation": "A — It keeps your success lines, turns \"must not feel less fair\" into today's numbers, and gives a kill that names the shape's own failure: a rule drivers refuse, more than twice today's 11% refusals. B has no fairness number, and C sets a fairness bar the base rule is not built to reach in one release.",
       "rests_on": "the success lines and their window [observed: the intake, What success looks like]; time to assignment is the ops dashboard's measure [observed: intake § Context, Time to assignment]; churn is 8.5% a month and 44% of surveyed drivers say assignments are unfair [observed: intake § Context, Drivers]; 11% of dispatcher calls are refused today [observed: intake § Context, Not known yet]; the board's objective 3 is churn under 6% and \"fair\" above 70% [observed: intake § Context, objective]; a request reaches needs a dispatcher after three declined or unanswered offers or 60 s [observed: Q6]",
       "answer": "A, with my own kill number and the survey fact. Success (at peak, over the four weeks after launch, on the ops dashboard): median time to assignment under 30 s; fewer than 6% of requests cancelled before assignment; the desk handles the same volume or more with no extra dispatchers. Guardrail: 30-day driver churn not above 8.5% over the same weeks; and no more than 44% of drivers saying assignments are unfair in the driver pulse survey four weeks after launch. Kill (my numbers, yours were close): fails if, over the first two weeks at peak, more than 20% of requests reach needs a dispatcher, or more than 25% of offers are declined or unanswered — the rule offers rides drivers refuse, so requests cycle and fall back to the desk. 20% because the desk only gets headroom back if four in five requests never need it. Fact for the survey (from Anika Rao, ops, today): the driver survey runs quarterly (September, December, March, June); ops will run a short pulse survey of the same question four weeks after launch, so the guardrail does not wait for the next quarter. Why not C: 70% \"fair\" is the board's year-end target; one release on the council's base rule should hold the line, not be judged on the full swing.",
+      "answered_by": "owner"
+    },
+    {
+      "id": "Q9",
+      "targets": [
+        "C8"
+      ],
+      "kind": "domain-state",
+      "round": 3,
+      "carried_from": "readiness Q2",
+      "question": "When the rider cancels while their request is in needs a dispatcher, which state does it end in, and is it counted as cancelled before assignment?",
+      "scenario": "Open question OPQ-02 (a cancel while held, blocking, yours): requirement REQ-16 (the rider cancels) covers a cancel while the request is open or offered only, and says \"a cancel while a dispatcher holds it follows OPQ-02\". The state STA-04 (cancelled before assignment) carries the outline's words \"the rider cancelled while open or offered\", so a request in STA-05 (needs a dispatcher) that the rider cancels fits none of the five states. The brief's glossary is wider: \"cancelled before assignment: the rider cancels while the request has no driver yet\". Option A widens STA-04 from the outline's words to the glossary's. That changes a state the outline decided (outline Q6), so the answer names it (`supersedes: outline Q6`) and the outline is amended through reshape before the PRD carries it. Option C keeps the outline's states as they are.",
+      "example": "When the rider cancels while their request is in needs a dispatcher, the request is cancelled before assignment, the same as a cancel while open or offered: it counts in the share of requests cancelled before assignment. The dispatcher holding it sees that the rider cancelled and need do nothing; the rider sees that the request is cancelled and that they can request again.",
+      "options": [
+        {
+          "id": "A",
+          "text": "The request goes to cancelled before assignment (STA-04, widened to \"while the request has no driver: open, offered or needs a dispatcher\"); it counts in the under-6% cancellation measure; the dispatcher holding it sees that the rider cancelled and need do nothing; the rider sees MSG-15 (the cancel is confirmed, they can request again)",
+          "pros": "Matches the brief's glossary; the success measure counts every rider who gave up before a driver, including the ones the desk was too slow for",
+          "cons": "Changes the outline's state meaning, so the outline is amended (reshape) before the next candidate"
+        },
+        {
+          "id": "B",
+          "text": "A sixth state, \"cancelled while held\", kept out of the cancellation measure; otherwise as A",
+          "pros": "The cancellation measure stays exactly the outline's",
+          "cons": "Hides riders the desk was too slow for from the under-6% line; adds a state for every consumer of the ride statuses; also changes the outline's states (reshape)"
+        },
+        {
+          "id": "C",
+          "text": "The rider cannot cancel while a dispatcher holds the request: the cancel is refused with MSG-14 (says what cannot be done now and to wait), and the dispatcher assigns or the rider waits",
+          "pros": "Keeps the outline's five states unchanged; no reshape",
+          "cons": "A rider who wants to leave is held in the app against their will, the opposite of what the item is for; they will close the app anyway, and the request is assigned to a driver who finds no rider"
+        }
+      ],
+      "recommendation": "A — A rider who gives up while the desk holds their request is exactly the cancellation the item exists to cut, so the measure must count it, and the brief's own glossary already calls it cancelled before assignment. B hides that failure, and C traps the rider and sends a driver to an empty pickup.",
+      "rests_on": "cancelled before assignment means the rider cancels while the request has no driver yet [observed: intake § Context, Cancelled before assignment]; the outline's state reads \"the rider cancelled while open or offered\" [observed: outline Q6]; fewer than 6% of requests cancelled before assignment is a success line [observed: outline Q8]",
+      "answer": "A — a rider cancelling while the request is in needs a dispatcher ends in cancelled before assignment, widened to \"the rider cancels while the request has no driver: open, offered or needs a dispatcher\"; it counts in the under-6% measure; the dispatcher holding it sees that the rider cancelled and does nothing; the rider sees the cancel confirmed and that they can request again. supersedes: outline Q6. I accept that this amends the outline (reshape) — the glossary already meant this. Why: a rider who gives up while the desk holds them is exactly the cancellation this item exists to cut; hiding it or trapping the rider is worse.",
+      "answered_by": "owner"
+    },
+    {
+      "id": "Q10",
+      "targets": [
+        "C8",
+        "C12"
+      ],
+      "kind": "domain-state",
+      "round": 3,
+      "carried_from": "readiness Q3",
+      "question": "In scope item SCP-04, is \"the ride cancelled before pickup\" the assigned driver cancelling, the rider cancelling after assignment, or both, and where does each one send the request?",
+      "scenario": "Open question OPQ-03 (blocking, yours): scope item SCP-04 (an allocated driver going offline, or the ride cancelled before pickup) does not say who cancels. Requirement REQ-18 (the ride cancelled after assignment) and journey JRN-06 (the allocated driver drops out before pickup) wait on it. The outline's states (outline Q6) read \"a driver going offline or the rider cancelling after assignment sends it back to open\", so as written a rider who cancels after a driver accepted would have their request offered to drivers again. Options A and B change that outline line, so the answer names it (`supersedes: outline Q6`). Your Q2 answer already amends the same outline question through reshape. Option C keeps the outline's words.",
+      "example": "The ride cancelled before pickup is either party's cancel after a driver accepted. When the assigned driver cancels before pickup, the request goes back to open and allocation starts again (or to needs a dispatcher while SCP-04 waits), and the rider sees that their driver can no longer come and a new driver is being found. When the rider cancels after assignment, the request ends as cancelled, is not counted as cancelled before assignment, and the driver is told the rider cancelled and stays online for the next offer.",
+      "options": [
+        {
+          "id": "A",
+          "text": "Both are covered, differently. The assigned driver cancelling before pickup sends the request back to open (domain state STA-01) and allocation starts again, or to needs a dispatcher (domain state STA-05) while SCP-04 waits, and the rider sees MSG-16 (their driver cannot come, a new driver is being found). The rider cancelling after assignment ends the request: it leaves allocation as cancelled, is not counted as cancelled before assignment, and the driver is told the rider cancelled and stays online for the next offer",
+          "pros": "Each cancel has one meaning; a driver cancel never strands the rider; a rider cancel never sends a driver to an empty pickup; the driver goes back to the pool at once",
+          "cons": "Changes the outline's line on a rider cancel after assignment; one new driver message"
+        },
+        {
+          "id": "B",
+          "text": "SCP-04's \"cancelled before pickup\" is the assigned driver cancelling only, handled as in A; a rider cancelling after assignment is not this item's: it works as it does today, with nothing new for the driver",
+          "pros": "Narrowest; no new message",
+          "cons": "Leaves unsaid whether a driver whose rider cancelled is offered the next ride at once, which the allocation needs to know; still changes the outline's line"
+        },
+        {
+          "id": "C",
+          "text": "As the outline reads: either cancel after assignment sends the request back to open and allocation starts again",
+          "pros": "Keeps the outline's words; no change to outline Q6 from this answer",
+          "cons": "A rider who cancelled gets their request offered to new drivers, who drive to a pickup where nobody is waiting"
+        }
+      ],
+      "recommendation": "A — A driver's cancel and a rider's cancel mean opposite things for the request, so they need opposite moves, and the allocation must know the driver is free again. B leaves the driver's return to the pool unsaid, and C sends drivers to riders who have left.",
+      "rests_on": "the outline reads \"a driver going offline or the rider cancelling after assignment sends it back to open, or to needs a dispatcher while SCP-04 waits\" [observed: outline Q6]; SCP-04 may flex to phase 2 with dispatchers handling these cases by hand [observed: outline Q2]; a ride request is open until a driver is assigned or the rider cancels [observed: intake § Context, Ride request]",
+      "answer": "A — the ride cancelled before pickup is either party's cancel after a driver accepted. The assigned driver cancelling before pickup sends the request back to open and allocation starts again (or to needs a dispatcher while SCP-04 waits); the rider sees that their driver can no longer come and a new driver is being found. The rider cancelling after assignment ends the request as cancelled, not counted as cancelled before assignment; the driver is told the rider cancelled and stays online for the next offer. supersedes: outline Q6. Why: the two cancels mean opposite things; my outline line sending a rider's own cancel back to open was wrong.",
+      "answered_by": "owner"
+    },
+    {
+      "id": "Q11",
+      "targets": [
+        "C8",
+        "C4"
+      ],
+      "kind": "domain-state",
+      "round": 3,
+      "carried_from": "readiness Q10",
+      "question": "When a dispatcher assigns a held request to a driver, does that driver accept or decline it as they would an offer, or is the dispatcher's assignment final?",
+      "scenario": "Requirement REQ-09 (a request in needs a dispatcher) moves it to assigned (domain state STA-03) on the dispatcher's assignment, and the driver sees message MSG-09 (\"a dispatcher assigned them this ride\"). Nothing lets that driver accept or decline. But STA-03 means \"a driver has accepted the request; time to assignment ends here\". Today a driver can refuse a dispatcher's call, and 11% of calls are refused. Your outline Q4 fact says the dispatcher reads out the pickup and the drop-off area and gives the rider's name only after the driver says yes. Candidate 1 leaves this unsaid, so spec would guess what the driver sees and whether they can say no. That leaves the negative-paths row R4 (a driver refusing the assignment has no path) and the open-questions row R9 (a guess-point with no open question) failing.",
+      "example": "When a dispatcher assigns a held request, the chosen driver receives it as an offer: the pickup point and its distance, to accept or decline with no penalty within 15 s. If they accept, the request is assigned and they see the rider's first name, pickup and drop-off. If they decline or do not answer, the request stays in needs a dispatcher and the dispatcher is told the driver declined, so they can choose another driver.",
+      "options": [
+        {
+          "id": "A",
+          "text": "A dispatcher's assignment reaches the driver as an offer: they see the pickup point and its distance and accept or decline, with no penalty, within the 15 s offer window. On accept the request is assigned (STA-03), time to assignment ends, and they see the rider's first name, pickup and drop-off (MSG-09). On a decline or no answer the request stays in needs a dispatcher, and the dispatcher sees that the driver declined and picks another",
+          "pros": "Assigned keeps one meaning (a driver accepted); no-penalty declines hold for every ride; the desk no longer phones drivers",
+          "cons": "A held request can take more than one try at the desk; one more message, to the dispatcher whose driver declined"
+        },
+        {
+          "id": "B",
+          "text": "As today: the dispatcher agrees the ride with the driver by phone first, then assigns it in the ops console; the assignment is final when made, and the driver sees MSG-09",
+          "pros": "No new path; the closest to how the desk works now",
+          "cons": "Every held request costs a call; the driver's yes is never in the system, so time to assignment ends when the dispatcher types it, not when the driver accepted"
+        },
+        {
+          "id": "C",
+          "text": "The dispatcher's assignment is final with no accept: the driver sees MSG-09 and must take the ride",
+          "pros": "Fastest for the desk; one try per held request",
+          "cons": "A driver who cannot take it has no way to say so; contradicts assigned meaning \"a driver accepted\", and works against no-penalty declines in the first release"
+        }
+      ],
+      "recommendation": "A — It keeps assigned meaning accepted, which the time-to-assignment measure needs, and gives every driver the same no-penalty decline whoever offered the ride. B keeps the desk on the phone and loses the accept from the record, and C takes away a refusal drivers have today.",
+      "rests_on": "today a driver can refuse a dispatcher's call, and 11% of calls are refused [observed: intake § Context, Not known yet]; on a call today the dispatcher reads out the pickup and the drop-off area and gives the rider's name only after the driver says yes [observed: outline Q4]; time to assignment ends when a driver is assigned (accepted) [observed: intake § Context, Time to assignment]; a driver may decline an allocated ride with no penalty in the first release [observed: outline Q2]; an offer unanswered for 15 s counts as a decline [observed: Q1]",
+      "answer": "A — when a dispatcher assigns a held request, the chosen driver receives it as an offer: the pickup point and its distance, to accept or decline with no penalty within 15 s. If they accept, the request is assigned and they see the rider's first name, pickup and drop-off. If they decline or do not answer, the request stays in needs a dispatcher and the dispatcher is told the driver declined, so they can choose another driver. supersedes: outline Q6 (the dispatcher's assignment no longer moves it straight to assigned). Why: assigned must mean a driver accepted, for the measure and for no-penalty declines; and the desk stops phoning drivers.",
+      "answered_by": "owner"
+    },
+    {
+      "id": "Q12",
+      "targets": [
+        "C8",
+        "C4"
+      ],
+      "kind": "domain-state",
+      "round": 3,
+      "carried_from": "readiness Q11",
+      "question": "When the allocation sends a request to needs a dispatcher, is it held by a named dispatcher or does it wait in the desk's queue until one takes it, and what stops two dispatchers acting on it at once?",
+      "scenario": "The domain state STA-05 (needs a dispatcher) means \"a person holds the request\". Requirement REQ-07 (offers run out, time runs out, or no eligible driver) moves a request there with no person named: the desk sees it flagged. Requirement REQ-13 (a second dispatcher is refused on a request \"another dispatcher already holds\") and message MSG-13 (\"already held, and by whom\") read \"holds\" as one named dispatcher. So the one state is read two ways, and the states row R17 fails. With your Q10 answer a dispatcher's assignment is now an offer to a driver, and requirement REQ-03 allows at most one driver offered at a time. If two dispatchers could act on the same queued request, two drivers could be offered it at once.",
+      "example": "A request in needs a dispatcher is either in the desk's queue, held by no one, or held by one named dispatcher. A request the allocation sends to the desk waits in the queue until a dispatcher takes it; a dispatcher who takes over an allocated request holds it at once. Only the holder can offer it to a driver; another dispatcher who tries sees that it is held and by whom. A holder can put the request back in the queue.",
+      "options": [
+        {
+          "id": "A",
+          "text": "One state, two moments: a request the allocation sends to needs a dispatcher waits in the desk's queue, held by no one; the first dispatcher who takes it becomes its holder, and others see who holds it (a second is refused with MSG-13); a dispatcher who takes over an allocated request holds it at once; a holder can put a request back in the queue. STA-05 then means \"the desk has the request, in its queue or held by a named dispatcher; the allocation stops offering it\"",
+          "pros": "Every request in the desk has one meaning and at most one holder; no two dispatchers can offer it to two drivers; matches how the desk picks work today",
+          "cons": "Rewords STA-05 from the outline's words (`supersedes: outline Q6`); one more act (put back in the queue) for the console"
+        },
+        {
+          "id": "B",
+          "text": "Every request reaching needs a dispatcher is given at once to a named dispatcher on shift, in turn; nobody else may act on it unless they take it over",
+          "pros": "Keeps \"a person holds it\" literally true at every moment",
+          "cons": "Needs the desk's shift roster, which candidate 1 does not have; a busy dispatcher gets requests an idle one could take, so held waits grow at peak"
+        },
+        {
+          "id": "C",
+          "text": "No holder: any dispatcher may act on any request in needs a dispatcher, and the first driver's accept wins; a second dispatcher's offer is withdrawn",
+          "pros": "No taking step; the fastest for one request",
+          "cons": "Two drivers can be offered the same request at once, against REQ-03; MSG-13 and REQ-13 lose their meaning; also rewords STA-05"
+        }
+      ],
+      "recommendation": "A — It gives the state one meaning while keeping at most one driver offered at a time, which your Q10 answer made a live risk at the desk. B needs a roster this item does not have and slows the desk at peak, and C lets two drivers race for one ride.",
+      "rests_on": "needs a dispatcher means \"a person holds the request: no eligible driver accepted, a dispatcher took it over or chose to reassign it, or the allocation is unavailable\" [observed: outline Q6]; a second dispatcher is refused on a request another dispatcher already holds, and a request is offered to at most one driver at a time [observed: docs/prd/INIT-PEL-001/1.md, REQ-13 and REQ-03]; a dispatcher's assignment reaches the driver as an offer [observed: Q10]",
+      "answer": "A — a request in needs a dispatcher is either in the desk's queue, held by no one, or held by one named dispatcher. A request the allocation sends to the desk waits in the queue, oldest first, until a dispatcher takes it; a dispatcher who takes over an allocated request holds it at once. Only the holder can offer it to a driver; another dispatcher who tries sees that it is held and by whom. A holder can put the request back in the queue. The 2-minute overdue flag (Q4) counts from when the request entered needs a dispatcher, whether queued or held. supersedes: outline Q6. Why: one meaning for the state and never two drivers offered one ride; it is how the desk picks work today.",
+      "answered_by": "owner"
+    },
+    {
+      "id": "Q13",
+      "targets": [
+        "C8"
+      ],
+      "kind": "domain-state",
+      "round": 3,
+      "question": "When the rider cancels after a driver accepted, is that a state of its own in the outline's states of a ride request, or does the request just leave allocation?",
+      "scenario": "Your answer to readiness Q3 (carried into the outline as Q10) says that the rider cancelling after assignment \"ends the request as cancelled, not counted as cancelled before assignment\", and that the driver is told and stays online for the next offer. The outline's five states (outline Q6) have no state for that end. \"Assigned\" (a driver accepted) says only that the request leaves allocation at pickup. Your readiness Q2 answer widened \"cancelled before assignment\" to mean \"the rider cancels while the request has no driver: open, offered or needs a dispatcher\", so this cancel cannot land there. C8 (domain states) needs every state the shape touches named, with its meaning and who moves it. Your answer gives the move but not whether it is a state, and the outline cannot decide that for you. Readiness Q2 already noted that a new state adds one for every consumer of the ride statuses.",
+      "example": "Cancelled after assignment: the rider cancelled after a driver accepted and before pickup. The rider moves the request in, and it ends there. The driver is told the rider cancelled and stays online for the next offer. It is not counted as cancelled before assignment.",
+      "options": [
+        {
+          "id": "A",
+          "text": "A sixth state, \"cancelled after assignment\": the rider cancelled after a driver accepted and before pickup. The rider moves the request in, and it ends there. The driver is told the rider cancelled and stays online for the next offer. It is not counted as cancelled before assignment",
+          "pros": "Every way a request ends has one named state with one meaning and one mover; the ops dashboard tells the two cancels apart by state",
+          "cons": "One more state for every consumer of the ride statuses (the rider app, the ops console) to show"
+        },
+        {
+          "id": "B",
+          "text": "No new state: the rider's cancel moves the request out of assigned and out of allocation (the lifecycle's retire stage), into whatever cancelled status a ride has today. The outline keeps five states",
+          "pros": "Five states; this answer adds nothing new for the ride-status consumers",
+          "cons": "The end of a request the allocation touched has no meaning or mover in the outline, so the PRD and spec must take it from today's ride statuses, which nobody in this lane has read"
+        },
+        {
+          "id": "C",
+          "text": "One \"cancelled\" state for both cancels: the rider cancelled before pickup, and the state records whether a driver had accepted. The under-6% line counts only the cancels with no driver",
+          "pros": "One state for one rider act",
+          "cons": "Undoes the meaning you gave \"cancelled before assignment\" in readiness Q2; the success measure then depends on a recorded field, not on the state"
+        }
+      ],
+      "recommendation": "A — Your readiness Q3 answer gives this end its own meaning, kept apart from the under-6% measure, and a state with one mover is how the outline already records the other ends. B leaves that end to statuses nobody here has read, and C reverses your readiness Q2 answer.",
+      "rests_on": "the rider cancelling after assignment ends the request as cancelled, not counted as cancelled before assignment, and the driver is told and stays online [observed: readiness Q3]; \"cancelled before assignment\" means the rider cancels while the request has no driver: open, offered or needs a dispatcher [observed: readiness Q2]; \"assigned\" means a driver accepted, and the request leaves allocation at pickup [observed: outline Q6]; a new state adds one for every consumer of the ride statuses [observed: readiness Q2, option B]; fewer than 6% of requests cancelled before assignment is a success line [observed: outline Q8]",
+      "answer": "A — a sixth state, \"cancelled after assignment\": the rider cancelled after a driver accepted and before pickup. The rider moves the request in, and it ends there. The driver is told the rider cancelled and stays online for the next offer. It is not counted as cancelled before assignment. Why: every end of a request gets one named state with one meaning and one mover, and the dashboard can tell the two cancels apart; the rider app and console already show today's cancelled status, so the extra state is cheap.",
       "answered_by": "owner"
     }
   ],
