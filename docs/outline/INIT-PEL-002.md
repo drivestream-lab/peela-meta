@@ -25,9 +25,11 @@ A rider who requests a ride, at peak too, gets a driver within seconds, without 
 ## actors
 
 - **Rider** — requests a ride in the rider app and sees the allocated driver, as today.
-- **Driver** — receives each allocation and may decline it without penalty in the first release (Q8).
-- **Dispatcher** — watches allocations in the ops console and takes over or reassigns (scope item SCP-03); sees each allocation's reason in plain terms, never a driver's history numbers or declines (Q6).
-- **Head of operations and dispatch desk lead** — the only readers of the per-driver allocation history, for the base rule's review and drivers' complaints (Q5).
+- **Driver** — receives each allocation and may decline it without penalty in the first release (Q8), with 15 s to answer (Q14); is told "You can decline this ride without penalty" and, when a ride is no longer theirs, "This ride has gone to another driver. You're still in the queue." (Q17).
+- **Dispatcher** — watches allocations in the ops console and takes over or reassigns (scope item SCP-03), only while on shift (Q20); sees each allocation's reason in plain terms while it is live, never a driver's history numbers or declines (Q6, Q25); every refusal or flag they see names what happened and the next step (Q18, Q26).
+- **Head of operations and dispatch desk lead** — the only readers of the per-driver allocation history, for the base rule's review and drivers' complaints (Q5, Q19).
+
+The rider is told while a driver is found as today, and "No driver is free near you right now. We're still looking — you can keep waiting or cancel." when none can be allocated (Q16).
 
 Left out by the brief but affected (C4): the driver partner council (agrees the base rule; chair Ramesh Pawar), outside counsel (whether a duty to explain exists), and dispatchers whose work changes (redeployment not decided by ops).
 
@@ -41,7 +43,7 @@ Fares, pricing and surge; pooled or scheduled rides; rider and driver ratings; n
 
 ## success-measure
 
-Counted in ops' peak report from the per-request timing record (Q5, Q10): at peak, over four weeks after launch, the median time to assignment is under 30 s; fewer than 6% of requests are cancelled before assignment; the desk handles the same volume or more with no extra dispatchers. **Guardrail:** 30-day driver churn not above 8.5%, and no more than 44% of drivers say assignments are unfair, read in Anika Rao's driver pulse survey four weeks after launch (the regular survey runs quarterly).
+Counted in ops' peak report from the per-request timing record (Q5, Q10; kept 24 months, not-personal, Q19): at peak, over four weeks after launch, the median time to assignment is under 30 s; fewer than 6% of requests are cancelled before assignment; the desk handles the same volume or more with no extra dispatchers. **Guardrail:** 30-day driver churn not above 8.5%, and no more than 44% of drivers say assignments are unfair, read in Anika Rao's driver pulse survey four weeks after launch (the regular survey runs quarterly).
 
 ## why-now
 
@@ -49,15 +51,15 @@ A national competitor launches in the city in April 2027, and riders compare pic
 
 ## kill-assumption
 
-Fails if dispatchers take over more than 20% of peak allocations, or the peak median time to assignment is above 90 s, in the four weeks after launch (Q10): the shape's allocations are not trusted or not fast, so dispatchers are back in the loop at every peak. The brief's main claim (the desk cannot keep up at peak) is observed. Two outside facts the shape rests on are parked to the prd gate, brought by the PM (Q11): the council's base rule (if none is agreed, the shape goes back to the shape choice) and counsel's reading on a duty to explain (if a duty is found, telling a driver why moves into phase 1).
+Fails if dispatchers choose to take over more than 20% of peak allocations, or the peak median time to assignment is above 90 s, in the four weeks after launch (Q27, carried from readiness Q16, which supersedes Q10's kill): the shape's allocations are not trusted or not fast, so dispatchers are back in the loop at every peak. Only chosen takeovers count: the takeovers phase 1 sends to the desk by design (flagged: driver offline, cancelled before pickup, or no driver within 90 s) are recorded with their cause in the per-request timing record and left out of the count, so the kill measures distrust, not the work phase 1 sends to the desk (Q27). The brief's main claim (the desk cannot keep up at peak) is observed. Two outside facts the shape rests on are parked to the prd gate, brought by the PM (Q11): the council's base rule (if none is agreed, the shape goes back to the shape choice) and counsel's reading on a duty to explain (if a duty is found, telling a driver why moves into phase 1).
 
 ## states
 
 The primary entity is the allocation of a ride request to a driver (Q8):
 
-- **requested** — the rider has asked and no driver holds it; the rider moves it in, a decline returns it here, the system or a dispatcher moves it out.
-- **allocated** — one driver is given the ride by the base rule or by a dispatcher's reassign; pickup, a decline or a takeover moves it out.
-- **taken-over** — a dispatcher holds the request and assigns it by hand, including, in phase 1, a driver gone offline or a cancellation before pickup.
+- **requested** — the rider has asked and no driver holds it; the rider moves it in, a decline returns it here, and so does a driver's silence after 15 s, which is not kept as a decline (Q14); the system or a dispatcher moves it out. When the base rule finds no driver, the system keeps trying for 90 s, then flags it to the desk for a dispatcher to take over (Q13). When automatic allocation cannot run, dispatchers assign new requests by hand, as today (Q15).
+- **allocated** — one driver is given the ride by the base rule or by a dispatcher's reassign; pickup, a decline, the driver's silence or a takeover moves it out.
+- **taken-over** — a dispatcher holds the request and assigns it by hand, including, in phase 1, a driver gone offline, a cancellation before pickup, or no driver within 90 s (each flagged to the desk), or a takeover a dispatcher chooses. A decline, takeover or reassign is accepted only from the driver who holds the allocation or a dispatcher on shift, and only for the state they saw (Q20).
 
 Lifecycle (Q9): create **in** (SCP-01); change **in** (SCP-01 declines, SCP-03 dispatchers); retire **out** for phase 1 (cancellation before pickup by hand, phase 2); dependency lost **out** for phase 1 (driver offline by hand, phase 2).
 
@@ -67,11 +69,14 @@ Lifecycle (Q9): create **in** (SCP-01); change **in** (SCP-01 declines, SCP-03 d
 
 ## scope
 
-Intent: every ride request gets a driver without a dispatcher, at peak too. In (phase 1): SCP-01, SCP-02, SCP-03. Out: the brief's six items and the driver-facing explanation unless counsel finds a duty. Later (phase 2, may flex): re-allocation after a driver goes offline or a cancellation before pickup; fairness tuning beyond the base rule. Settled by Q2.
+Intent: every ride request gets a driver without a dispatcher, at peak too. In (phase 1): SCP-01, SCP-02, SCP-03. Out: the brief's six items and the driver-facing explanation unless counsel finds a duty. Later (phase 2, may flex): re-allocation after a driver goes offline or a cancellation before pickup; stopping allocation of a request the rider cancelled while it is still requested (Q12); fairness tuning beyond the base rule. Settled by Q2 and Q12.
 
 ## assumptions
 
-None of the recommendations rested on an assumed or unchecked fact; the problem's evidence is observed. The two outside facts (the council's base rule, counsel's reading) are parked with the PM bringing them by the prd gate (§ kill-assumption).
+The problem's evidence is observed. The two outside facts (the council's base rule, counsel's reading) are parked with the PM bringing them by the prd gate (§ kill-assumption; Q21, Q22). Two facts carried from readiness:
+
+- Drivers' availability and last known location are known to the system when a request arrives — unchecked (none); carried to the impact map, where the tech lead checks it; if false, allocation needs a new source of driver availability (Q23).
+- Drivers decline automatic allocations no more often than the 11% of dispatchers' calls they refuse today — assumed; an accepted risk, shown false if declines are above 11% of peak allocations over the four weeks after launch (Q24).
 
 ## adjacent
 
@@ -84,15 +89,15 @@ None. No live PRD exists in docs/prd. INIT-PEL-001 is an earlier run of this sam
 | C1 | asked | Q3 | one job, for the rider; fairness is must-hold OBJ-01 and its guardrail |
 | C2 | settled | — | brief: "a competitor launches in the city in April 2027" |
 | C3 | asked | Q4 | four shapes; the system allocates, dispatchers override |
-| C4 | asked | Q5, Q6 | two data flows kept; dispatchers see the reason in plain terms only |
+| C4 | asked | Q5, Q6, Q16–Q19, Q25, Q26 | two data flows kept, with retention and basis (Q19); dispatchers see the reason in plain terms only, basis operating the driver partnership (Q25); messages carried from readiness |
 | C5 | asked | Q7 | no live PRD; INIT-PEL-001 is an earlier run, not opened |
-| C6 | asked | Q10, Q11 | kill at 20% takeovers or 90 s; council and counsel parked to the prd gate |
+| C6 | asked | Q27, Q10, Q11, Q21–Q24 | kill at 20% chosen takeovers or 90 s (Q27 supersedes Q10's kill); council and counsel parked to the prd gate |
 | C7 | asked | Q10 | the brief's three measures in ops' peak report; churn and pulse-survey guardrail |
-| C8 | asked | Q8 | requested, allocated, taken-over; declines return to requested |
-| C9 | asked | Q9 | create and change in; retire and dependency lost wait for phase 2 |
+| C8 | asked | Q8, Q13–Q15, Q20 | requested, allocated, taken-over; declines and 15 s silence return to requested; 90 s then the desk |
+| C9 | asked | Q9, Q12 | create and change in; retire and dependency lost wait for phase 2; a cancel while requested waits too |
 | C10 | asked | Q1 | 12 weeks |
 | C11 | settled | — | brief: 19% cancelled at peak, about ₹82 lakh a year, hand assignment today |
-| C12 | asked | Q2 | phase 1 SCP-01 to SCP-03; offline/cancel re-allocation and tuning later |
+| C12 | asked | Q2, Q12 | phase 1 SCP-01 to SCP-03; offline/cancel re-allocation, a cancel while requested, and tuning later |
 
 ## questions
 
@@ -236,6 +241,8 @@ What numbers count INIT-PEL-002 as a success, guard drivers' fairness, and kill 
 
 **Answer (owner):** "A. Success as my brief, counted in ops' peak report. Guardrail: 30-day churn not above 8.5%, and no more than 44% of drivers say assignments are unfair. The fairness read is Anika Rao's driver pulse survey four weeks after launch (the regular driver survey runs quarterly). Kill: dispatchers take over more than 20% of peak allocations, or the peak median is above 90 s, in the four weeks. These are my numbers."
 
+Its kill is superseded by Q27 (carried from readiness Q16): only takeovers a dispatcher chooses count; 20% and 90 s stay. Success and the guardrail stand as answered here.
+
 ### Q11 — The council's base rule and counsel's reading, by when (round 3; targets: C6)
 
 By when do the driver partner council's base rule and counsel's reading come back, and what happens if either says no?
@@ -248,6 +255,232 @@ By when do the driver partner council's base rule and counsel's reading come bac
 **Recommendation:** A — The shape rests on the council's rule and the first phase's scope rests on counsel's reading, so signing the PRD before either answer signs it on a guess. B saves time only if counsel finds no duty.
 
 **Answer (owner):** "A. Both by the prd gate. I bring the council's base rule (from the chair, Ramesh Pawar; I've asked for the January council agenda) and counsel's reading (sent the question today). If the council agrees no base rule, the shape goes back to the shape choice. If counsel finds a duty, telling a driver why moves into phase 1."
+
+### Carried from readiness (reshape)
+
+`/run-readiness` sent candidate 2 back (`reshape`): readiness Q16 supersedes Q10's kill. Every answered readiness question is carried below with its answer, never asked again (`carried_from` in the manifest). Inside the carried texts, "outline Qn" is this outline's question and a bare "Qn" is the readiness question it names (readiness Qn is carried here as Q(n+11)).
+
+### Q12 — carried from readiness Q1 (targets: C12, C9)
+
+When a rider cancels a request that is still in state STA-01 (requested), before any driver holds it, does phase 1 stop allocating it (bring-in), wait for phase 2 (later), or leave it out of this item (cut)?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Bring-in: in phase 1 the system stops allocating a request the rider cancelled while it is still requested; no driver is told of it | No driver is sent to a cancelled ride; nothing reaches the desk | Changes what the outline decided (retire out of phase 1, Q9; the movers of requested, Q8): the outline is amended first (reshape), and phase 1 grows inside the 12 weeks |
+| **B** | Later: it joins the Later list with re-allocation; in phase 1 a request cancelled while still requested is handled like any cancellation before pickup — if a driver gets it, the ride is flagged to a dispatcher (REQ-14, MSG-09), who frees the driver by hand | Keeps the outline's phasing (Q2, Q9) as decided; no reshape | A driver can be told of a ride the rider already cancelled until a dispatcher frees them; those flags add to the desk's peak volume |
+| **C** | Cut: not this item; nothing in phase 1 handles it | Smallest phase 1 | A driver allocated to a cancelled ride is never freed by anyone, which works against the drivers' guardrail and the base rule's idle-time record |
+
+**Recommendation:** B — The job is the rider getting a driver, and a rider who cancelled no longer needs one, so the job does not fail without it; B keeps the phasing you set in the outline and gives the case a by-hand path. A needs the outline amended before the candidate can carry it, and C leaves drivers stranded.
+
+**Answer (owner):** "B — Later: stopping allocation of a request the rider cancelled while it is still requested joins the Later list with re-allocation. In phase 1 it is handled as a cancellation before pickup: a driver who got it is flagged to a dispatcher (MSG-09), who frees them by hand. The job doesn't fail without it, and I keep the outline's phasing (no reshape)."
+
+### Q13 — carried from readiness Q2 (targets: C8)
+
+When the council's base rule finds no driver for a request, how long does the system keep trying, and what happens then?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | The system keeps trying by the base rule for 90 s; then the request is flagged to the desk for a dispatcher to take over, and the rider keeps seeing that a driver is being found | No rider is dropped; the bound matches the kill line; a dispatcher can still find a driver by hand | Each flagged request adds to the desk's peak volume |
+| **B** | The system keeps trying for 90 s; then the request ends and the rider is told no driver is free and to request again | Nothing reaches the desk; the rider knows where they stand at once | A rider who could have been served by hand is turned away, which counts against the share cancelled before assignment |
+| **C** | The system keeps trying until the rider cancels; no bound and no desk flag | Simplest; a driver nearby may come online | The wait has no bound (fails the waiting rule), and riders who wait longest are the ones who cancel today |
+
+**Recommendation:** A — It gives the wait a duration that matches your 90 s kill line and keeps the rider in the queue with a person as the fallback, which SCP-03 already provides. B turns riders away that the desk could serve; C has no bound at all.
+
+**Answer (owner):** "A — The system keeps trying for 90 s, then flags the request to the desk; the rider keeps seeing that a driver is being found."
+
+### Q14 — carried from readiness Q3 (targets: C8)
+
+How long does an allocated driver have to take or decline a ride, and what does silence mean?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | 15 s; silence returns the request to domain state STA-01 (requested) and is not kept as a decline | A rider loses at most 15 s to a silent driver; a lost signal never counts against a driver | A driver who ignores rides is not seen in the history |
+| **B** | 15 s; silence returns the request to requested and is kept as a decline in the per-driver history | The base rule's review sees drivers who ignore rides | A driver out of signal is recorded as declining, the informal penalty your Q5 answer rules out |
+| **C** | 30 s; silence returns the request to requested and is not kept as a decline | More time for a driver to see the ride | One silent driver alone uses up the whole 30 s median target |
+
+**Recommendation:** A — 15 s keeps a silent driver well inside the 30 s median target, and not recording silence keeps a lost signal from becoming the penalty you ruled out. B records what may be no choice at all; C spends the whole target on one driver.
+
+**Answer (owner):** "A — 15 s; silence returns the request to requested and is not kept as a decline."
+
+### Q15 — carried from readiness Q4 (targets: C8)
+
+When automatic allocation cannot run (it is down, or cannot read drivers' availability), how are new requests assigned?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Dispatchers assign new requests by hand in the ops console, as today, until allocation runs again; requests already allocated stay with their driver | Riders still get drivers; it is the desk's current work, so nothing new is learned under pressure | At peak the queue grows as it does today while allocation is down |
+| **B** | New requests wait in requested until allocation runs again; the rider keeps seeing that a driver is being found | No desk load; one path for every request | A long outage leaves every rider waiting with no bound, against the waiting rule |
+| **C** | Dispatchers assign by hand only the requests older than the no-driver bound (Q2's answer); the rest wait for allocation | The desk handles only the oldest | Two rules at once while the system is down, and a short outage still waits |
+
+**Recommendation:** A — The desk already assigns every ride by hand, so it is a fallback that works on day one and matches the rollback line. B leaves riders with an unbounded wait; C adds a second rule exactly when things are failing.
+
+**Answer (owner):** "A — Dispatchers assign by hand, as today, until allocation runs again; requests already allocated stay with their driver."
+
+### Q16 — carried from readiness Q5 (targets: C4)
+
+What does the rider see while a driver is being found, and when no driver can be allocated?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | MSG-01: the rider app's waiting view as today; MSG-03: "No driver is free near you right now. We're still looking — you can keep waiting or cancel." | Tells the rider what happened and both next steps; the app's waiting view does not change | The rider keeps waiting with no time given |
+| **B** | As A, and MSG-03 also says how long the search goes on: "No driver is free near you right now. We'll keep looking for up to 90 seconds — you can keep waiting or cancel." | The rider knows the wait is bounded | Ties the words to the bound; a bound changed later changes the copy too |
+| **C** | MSG-01 as today; no MSG-03 — the rider sees the waiting view until a driver is allocated | No new copy | A rider with nobody nearby is told nothing, the wait-with-nothing-said that fails the message rule |
+
+**Recommendation:** A — It says what happened and gives both next steps without promising a time the desk may need to exceed. B binds the words to a bound you may tune; C leaves the rider who waits longest with nothing said.
+
+**Answer (owner):** "A — MSG-01: the rider app's waiting view as today; MSG-03: "No driver is free near you right now. We're still looking — you can keep waiting or cancel.""
+
+### Q17 — carried from readiness Q6 (targets: C4)
+
+What does the driver see when a ride is allocated to them, and when it is no longer theirs?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | MSG-04: the pickup and "You can decline this ride without penalty"; MSG-05: "This ride has gone to another driver. You're still in the queue." | Says the no-penalty rule at the moment it matters, and that the driver keeps their place | MSG-05 reads the same whether the driver declined or a dispatcher took the ride |
+| **B** | As A, but MSG-05 names why: "You declined this ride", "The time to answer ran out" or "A dispatcher has reassigned this ride", each with "You're still in the queue." | The driver knows what happened each time | Three texts; "a dispatcher has reassigned" may read as a dispatcher's pick, the complaint 44% of drivers make |
+| **C** | MSG-04: the pickup only, no line about declining; MSG-05 as A | Shortest allocation screen | Drivers are not told the no-penalty rule, so declines may feel risky and the council's terms are not visible |
+
+**Recommendation:** A — It states the no-penalty rule where the driver decides and tells them they keep their place, which is what they need next. B names dispatchers on the screen drivers already distrust; C hides the rule you chose in Q8.
+
+**Answer (owner):** "A — MSG-04: the pickup and "You can decline this ride without penalty"; MSG-05: "This ride has gone to another driver. You're still in the queue.""
+
+### Q18 — carried from readiness Q7 (targets: C4)
+
+What do dispatchers see when a reassign is refused, an action is stale, a ride needs a dispatcher, allocation is paused, or the driver history is refused?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Each names what happened and the next step: MSG-07 the driver and why they cannot take it, and to pick another; MSG-08 who holds the request now, and to leave it or ask them; MSG-09 why the ride needs a dispatcher, and to take it over; MSG-10 that the history is open only to the head of operations and the desk lead, and to ask them; MSG-11 that allocation is paused, and to assign by hand | Every refusal and flag gives the dispatcher their next move | Five wording rules for spec to turn into words |
+| **B** | As A for MSG-07, MSG-09 and MSG-11; MSG-08 and MSG-10 say only what happened (who holds it; who may read it) | Shorter texts | A refusal with no next step fails the message rule; a dispatcher refused the history may keep trying |
+| **C** | As A, and MSG-11 also tells dispatchers when allocation is running again | The desk knows when to stop assigning by hand | Adds a sixth message, a "resumed" notice, to the console |
+
+**Recommendation:** A — Every message names what happened and the next step, which is what dispatchers need to act inside a peak. B leaves two refusals with no next step; C adds a notice the fallback in Q4 does not need to work.
+
+**Answer (owner):** "A — Each names what happened and the next step: MSG-07 the driver and why they cannot take it, and to pick another; MSG-08 who holds the request now, and to leave it or ask them; MSG-09 why the ride needs a dispatcher, and to take it over; MSG-10 that the history is open only to the head of operations and the desk lead, and to ask them; MSG-11 that allocation is paused, and to assign by hand"
+
+### Q19 — carried from readiness Q8 (targets: C4)
+
+How long are the per-driver allocation history and the per-request timing record kept, on what basis, and does the timing record also hold takeovers so the kill can be counted?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Both: history kept 12 months, basis operating the driver partnership, for the base rule's review and drivers' complaints; timing record kept 24 months, basis not-personal (no rider or driver named), and it holds takeovers | Both records settled; the kill and success are both counted; a year of history covers a complaint about any season | Ops holds a year of each driver's declines and idle time |
+| **B** | Timing record as A (24 months, not-personal, with takeovers); history kept 3 months, basis operating the driver partnership | Holds the least about each driver; the kill is still counted | A complaint or a base-rule review older than 3 months has no record to check |
+| **C** | Timing record as A; the history's retention and basis wait for the council's base rule, which you bring with assumption ASM-01 | The council sees the rules for the record that is about drivers before it is fixed | The history's terms stay open until the council answers, so the paper cannot hand over before then |
+
+**Recommendation:** A — It settles both records now, puts takeovers where the kill is counted, and keeps the history long enough to answer a complaint or review a season. B is too short for a review; C holds the paper on a second outside answer for terms you can set yourself.
+
+**Answer (owner):** "A — History kept 12 months, basis operating the driver partnership. Timing record kept 24 months, not-personal, and it holds takeovers."
+
+### Q20 — carried from readiness Q9 (targets: C8)
+
+How are a driver's decline and a dispatcher's takeover or reassign made safe before they change a request?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Accepted only from the driver who holds the allocation, or from a dispatcher on shift, and only for the state they saw; anything else is refused and changes nothing | One rule covers both inputs and matches REQ-08 and REQ-13 | A dispatcher off shift who sees a problem cannot act |
+| **B** | As A, and every accepted decline and dispatcher action is also kept with who made it and when | The base rule's review and a complaint can see who changed a request | A new record of dispatchers' actions: a data flow with its own retention and basis to decide |
+| **C** | As A, but any dispatcher account may act, on shift or not | The desk lead can step in from home | Widens who can change a ride beyond the people working the peak |
+
+**Recommendation:** A — It is the rule REQ-08 and REQ-13 already need, stated once for both inputs. B adds a record whose terms nobody has decided; C widens who can change a ride.
+
+**Answer (owner):** "A — Accepted only from the driver who holds the allocation, or from a dispatcher on shift, and only for the state they saw; anything else is refused and changes nothing. (The security engineer's call: Vikram Iyer, security engineer, confirmed A to the PM by message on 2026-12-23; brought by the PM.)"
+
+### Q21 — carried from readiness Q10 (targets: C6)
+
+Has the driver partner council agreed a base rule for automatic allocation, and if not yet, who brings its answer and by when?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Confirmed: the council has agreed a base rule, and you bring its words (declared by the council) | The shape and REQ-02 stand as written; the rule's words go into the PRD | Only true if the council has met on it; it has not been consulted yet |
+| **B** | Refuted: the council will not agree a base rule for automatic allocation | Known now, before more work is spent on this shape | The shape goes back to the shape choice: reshape, through the outline |
+| **C** | Open — you bring the council's answer from its January meeting, by the prd gate; it waits in the decision packet and does not hold this loop | The paper goes on while the council meets, as you set in Q11 | If the council says no at the gate, the work done after this round on this shape is reshaped |
+
+**Recommendation:** C — The council has not been consulted and next meets in January, so the answer cannot be confirmed or refuted today; C records who brings it and by when, as your Q11 answer set. A and B need an answer the council has not given yet.
+
+**Answer (owner):** "C — ASM-01 stays open. I bring the council's answer (chair Ramesh Pawar) from its January 2027 meeting, by the prd gate; if no base rule, the shape goes back to the shape choice."
+
+### Q22 — carried from readiness Q11 (targets: C6)
+
+Has outside counsel said whether automated allocation creates a legal duty to explain an allocation to a driver, and if not yet, who brings the reading and by when?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Confirmed: counsel finds no duty to explain (declared by outside counsel) | The explanation stays out; phase 1 stands as written | Only true if counsel has answered |
+| **B** | Refuted: counsel finds a duty to explain an allocation to a driver | Known now: telling a driver why moves into phase 1 before more is built | Phase 1 grows inside the same 12 weeks: a new capability, its requirements and the driver's message |
+| **C** | Open — you bring counsel's reading by the prd gate; it waits in the decision packet and does not hold this loop | The paper goes on while counsel reads, as you set in Q11 | If counsel finds a duty at the gate, phase 1's scope changes late |
+
+**Recommendation:** C — Counsel was sent the question only when the outline was written, so its reading cannot be confirmed or refuted today; C records who brings it and by when, as your Q11 answer set. A and B need a reading counsel has not given yet.
+
+**Answer (owner):** "C — ASM-02 stays open. I bring counsel's reading by the prd gate; if counsel finds a duty, telling a driver why moves into phase 1."
+
+### Q23 — carried from readiness Q12 (targets: C6)
+
+Are drivers' availability and last known location known to the system when a request arrives, so the base rule can pick a driver?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Confirmed: the tech lead has checked the code and both are known at request time | Settled now; the impact map starts from it | Nobody has read the code yet, so this needs the tech lead's check before it can be chosen |
+| **B** | Refuted: the tech lead has checked and one of them is not known at request time | The extra work is known before the PRD is signed | Allocation needs a new source of driver availability inside the 12 weeks |
+| **C** | Carried to the impact map: the tech lead checks it there; if it is false, allocation needs a new source of driver availability, more work in the 12 weeks | No wait in this lane; checked by the role that reads the code | If false, the work grows after the PRD is signed |
+
+**Recommendation:** C — No decision of this lane rests on it, and the impact map is the first lane that reads the code, so carrying it puts the check with the tech lead without holding the PRD. A and B need a code check nobody in this lane can make.
+
+**Answer (owner):** "C — Carried to the impact map; the tech lead checks it there."
+
+### Q24 — carried from readiness Q13 (targets: C6)
+
+Do you go on knowing that drivers may decline automatic allocations more often than the 11% of dispatchers' calls they refuse today, and how will it show?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Accepted risk: go on without a check; it shows false if declines are above 11% of peak allocations in the per-driver history over the four weeks after launch | No delay; the signal is read from a record phase 1 keeps | If drivers decline far more, riders wait longer and the kill may trip in the first four weeks |
+| **B** | Refuted: you already know drivers will decline automatic allocations more than dispatchers' calls | The shape plans for it now | Declines need a limit, which only the council's base rule (assumption ASM-01) can set, so REQ-06 and REQ-09 change and the no-penalty first release is reopened |
+
+**Recommendation:** A — It is a bet on drivers' behaviour that only live peaks settle, and the per-driver history already counts declines, so the signal costs nothing extra. B reopens the no-penalty rule you chose in Q8 on a belief no data supports yet.
+
+**Answer (owner):** "A — Accepted risk, checked at release: false if declines are above 11% of peak allocations over the four weeks after launch."
+
+### Q25 — carried from readiness Q14 (targets: C4)
+
+On what basis do dispatchers on shift see each allocation (ride, driver) and the base rule's reason in plain terms?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Basis: operating the driver partnership, the same basis as the per-driver history; shown only to dispatchers on shift, only while the allocation is live | One basis for everything about drivers; matches who sees it and why (stepping in) | Ties the exposure to the history's basis, so a change to one is a change to both |
+| **B** | Basis: the driver's consent, asked when the driver goes online | The driver chooses whether dispatchers see the reason | A new consent step in the driver's surface that phase 1 does not have: new scope, and a driver who says no cannot be stepped in for |
+
+**Recommendation:** A — Dispatchers see it only to step in on a live ride, which is the partnership's operation, and it uses the basis you set for the drivers' records. B adds a consent surface phase 1 does not have.
+
+**Answer (owner):** "A — Basis operating the driver partnership; shown only to dispatchers on shift while the allocation is live."
+
+### Q26 — carried from readiness Q15 (targets: C4)
+
+What does message MSG-12 tell a person whose takeover or reassign is refused because they are not a dispatcher on shift?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | MSG-12 says the takeover or reassign was refused because only dispatchers on shift can take over or reassign a ride, and to ask the dispatcher on shift | Names what happened and a next step anyone refused can take, like the other dispatcher messages, message MSG-07 through message MSG-11; presumes no new surface | Does not name who is on shift, so the person finds them on the desk |
+| **B** | As A, and MSG-12 also names the dispatchers on shift now | The person knows whom to ask at once | Presumes the console knows and shows who is on shift by name, a surface the candidate does not have: new scope hidden in a message |
+| **C** | MSG-12 says the action was refused because they are not on shift, and to start their shift before acting | An off-shift dispatcher can act themselves | Presumes a "start shift" action the candidate does not define, and gives the desk lead and head of operations no next step |
+
+**Recommendation:** A — It is the candidate's own default and follows the same rule as the other dispatcher messages (message MSG-07 through message MSG-11), what happened and the next step, with a step every refused person can take. B and C each presume a console surface (a shift roster, a start-shift action) the candidate does not have.
+
+**Answer (owner):** "A — MSG-12 says the takeover or reassign was refused because only dispatchers on shift can take over or reassign a ride, and to ask the dispatcher on shift."
+
+### Q27 — carried from readiness Q16 (targets: C6, C4)
+
+Does the kill line count every takeover in the per-request timing record, or only the takeovers a dispatcher chooses?
+
+| | Choice | Pros | Cons |
+|---|---|---|---|
+| **A** | Rival: the per-request timing record also holds why each takeover happened: flagged (driver offline, cancelled before pickup, or no driver within 90 s, message MSG-09) or chosen by a dispatcher. The kill counts only chosen takeovers over 20% of peak allocations. The numbers stay 20% and 90 s. | The kill counts only what it is meant to: dispatchers not trusting the system's allocations. It holds whatever the forced rate turns out to be, and the phasing stays as you set it (Q2, Q9) | One more field in the timing record, and candidate 2 goes through readiness and the comparison with candidate 1 |
+| **B** | Rival: re-allocation when an allocated driver goes offline or the ride is cancelled before pickup comes into phase 1 (the may-flex item, was scope item SCP-04), so those rides are never taken over by hand. The kill stays as written | Removes the forced takeovers from the kill and from the desk, which also serves the second city | Reopens the phasing you set in Q2 and Q9 (decisions PDC-02, PDC-09, PDC-12), and adds work inside the same 12 weeks |
+| **C** | No rival on this point: the kill counts every takeover, as candidate 1 has it. You read the 20% knowing it includes the forced cases | No change. Candidate 2 is the no-rival record | The kill's signal stays mixed. If forced takeovers are common at peak, the kill may fire on a trusted system or miss distrust |
+
+**Recommendation:** A — It makes the kill measure what you set it to catch, without moving any phase 2 work forward, and it stays right whatever the forced rate is. B costs scope inside the 12 weeks that you already declined in Q9. C leaves the kill counting rides that phase 1 sends to the desk by design.
+
+**Answer (owner):** "A. The per-request timing record holds each takeover's cause: flagged (driver offline, cancelled before pickup, or no driver within 90 s) or chosen by a dispatcher. The kill counts only chosen takeovers over 20% of peak allocations; 20% and 90 s stay. The kill should measure distrust, not the work phase 1 sends to the desk by design."
 
 ## manifest
 
@@ -328,23 +561,23 @@ By when do the driver partner council's base rule and counsel's reading come bac
   "adjacent": [],
   "exposures": [
     {
-      "what": "each allocation (ride, driver) and the base rule's reason in plain terms, e.g. \"longest-waiting nearby driver\"; never the driver's history numbers or declines",
+      "what": "each allocation (ride, driver) and the base rule's reason in plain terms, e.g. \"longest-waiting nearby driver\", only while the allocation is live; never the driver's history numbers or declines; basis: operating the driver partnership",
       "who": "dispatchers on shift, in the ops console",
-      "q": "Q6"
+      "q": "Q25"
     }
   ],
   "data_flows": [
     {
-      "data": "per-driver allocation history: rides allocated, idle time between rides, rides declined",
+      "data": "per-driver allocation history: rides allocated, idle time between rides, rides declined (not silence); kept 12 months, basis operating the driver partnership",
       "to": "ops' allocation records",
       "who_can_see": "the head of operations and the dispatch desk lead only; never dispatchers on shift",
-      "q": "Q5"
+      "q": "Q19"
     },
     {
-      "data": "per-request timing record: requested, allocated, cancelled before allocation",
+      "data": "per-request timing record: requested, allocated, taken over with its cause (flagged: driver offline, cancelled before pickup, or no driver within 90 s; or chosen by a dispatcher), cancelled before allocation, with times; kept 24 months, not-personal (no rider or driver named)",
       "to": "ops' peak report",
       "who_can_see": "ops",
-      "q": "Q5"
+      "q": "Q27"
     }
   ],
   "problem": {
@@ -429,6 +662,11 @@ By when do the driver partner council's base rule and counsel's reading come bac
         "settled_by": "Q2"
       },
       {
+        "what": "stopping allocation of a request the rider cancelled while it is still requested",
+        "why": "the job does not fail without it; in phase 1 it is handled as a cancellation before pickup: a driver who got it is flagged to a dispatcher, who frees them by hand",
+        "settled_by": "Q12"
+      },
+      {
         "what": "fairness tuning beyond the council's base rule",
         "why": "phase 1 ships the council's base rule; tuning follows real use",
         "settled_by": "Q2"
@@ -439,7 +677,7 @@ By when do the driver partner council's base rule and counsel's reading come bac
     {
       "name": "requested",
       "meaning": "the rider has asked for a ride and no driver holds it",
-      "mover": "the rider moves it in; a decline returns it here; the system (allocating) or a dispatcher (taking over) moves it out",
+      "mover": "the rider moves it in; a decline, or a driver's silence after 15 s (not kept as a decline, Q14), returns it here; the system (allocating) or a dispatcher (taking over) moves it out; with no driver after 90 s it is flagged to the desk for a dispatcher to take over (Q13); when automatic allocation cannot run, dispatchers assign by hand (Q15)",
       "settled_by": "Q8",
       "scope": [
         "SCP-01"
@@ -458,8 +696,8 @@ By when do the driver partner council's base rule and counsel's reading come bac
     },
     {
       "name": "taken-over",
-      "meaning": "a dispatcher holds the request and assigns it by hand, including a driver gone offline or a cancellation before pickup in phase 1",
-      "mover": "a dispatcher moves it in and out (assigning or reassigning)",
+      "meaning": "a dispatcher holds the request and assigns it by hand: flagged in phase 1 (a driver gone offline, a cancellation before pickup, or no driver within 90 s) or chosen by a dispatcher (Q27)",
+      "mover": "a dispatcher on shift moves it in and out (assigning or reassigning), only for the state they saw (Q20)",
       "settled_by": "Q8",
       "scope": [
         "SCP-03"
@@ -504,9 +742,9 @@ By when do the driver partner council's base rule and counsel's reading come bac
     },
     {
       "for": "kill",
-      "value": "dispatchers take over more than 20% of peak allocations, or the peak median time to assignment is above 90 s, in the four weeks after launch",
+      "value": "dispatchers choose to take over more than 20% of peak allocations (flagged takeovers not counted), or the peak median time to assignment is above 90 s, in the four weeks after launch",
       "behaviour": "the system's allocations are not trusted or not fast, so dispatchers are back in the loop for every peak",
-      "q": "Q10"
+      "q": "Q27"
     },
     {
       "for": "guardrail",
@@ -514,7 +752,16 @@ By when do the driver partner council's base rule and counsel's reading come bac
       "q": "Q10"
     }
   ],
-  "assumptions": [],
+  "assumptions": [
+    {
+      "fact": "drivers' availability and last known location are known to the system when a request arrives; carried to the impact map, where the tech lead checks it (Q23)",
+      "evidence": "none"
+    },
+    {
+      "fact": "drivers decline automatic allocations no more often than the 11% of dispatchers' calls they refuse today; accepted risk, shown false if declines are above 11% of peak allocations over the four weeks after launch (Q24)",
+      "evidence": "assumed"
+    }
+  ],
   "parked": [
     {
       "check": "C6",
@@ -553,7 +800,7 @@ By when do the driver partner council's base rule and counsel's reading come bac
     },
     "C6": {
       "verdict": "asked",
-      "q": "Q10"
+      "q": "Q27"
     },
     "C7": {
       "verdict": "asked",
@@ -938,6 +1185,276 @@ By when do the driver partner council's base rule and counsel's reading come bac
       "rests_on": "the council has not yet been consulted and meets every month [observed: intake § Context, Drivers]; whether automated allocation creates a legal duty to explain is not yet asked of counsel [observed: intake § Context, whether automated allocation has labour or transparency duties in this state]; you bring counsel's answer [observed: Q2]",
       "answer": "A. Both by the prd gate. I bring the council's base rule (from the chair, Ramesh Pawar; I've asked for the January council agenda) and counsel's reading (sent the question today). If the council agrees no base rule, the shape goes back to the shape choice. If counsel finds a duty, telling a driver why moves into phase 1.",
       "answered_by": "owner"
+    },
+    {
+      "id": "Q12",
+      "targets": ["C12", "C9"],
+      "question": "When a rider cancels a request that is still in state STA-01 (requested), before any driver holds it, does phase 1 stop allocating it (bring-in), wait for phase 2 (later), or leave it out of this item (cut)?",
+      "scenario": "Discovered surface, open question OPQ-08. Under shape decision PDC-04 the system allocates every request by the council's base rule within seconds, so a rider who cancels while still requested can have a driver allocated to a ride nobody wants. The outline's Q9 put the lifecycle stage retire (a cancellation before pickup) out of phase 1, handled by a dispatcher by hand until phase 2; requirement REQ-14 and message MSG-09 flag only an *allocated* ride the rider cancels. State STA-01's movers, carried from the outline's Q8, do not include a rider's cancel. Only you decide cut, later or bring-in.",
+      "example": "Later: stopping allocation of a request the rider cancelled while it is still requested — in phase 1 it is handled as a cancellation before pickup: a driver who got it is flagged to a dispatcher (MSG-09), who frees them by hand.",
+      "options": [
+        {"id": "A", "text": "Bring-in: in phase 1 the system stops allocating a request the rider cancelled while it is still requested; no driver is told of it", "pros": "No driver is sent to a cancelled ride; nothing reaches the desk", "cons": "Changes what the outline decided (retire out of phase 1, Q9; the movers of requested, Q8): the outline is amended first (reshape), and phase 1 grows inside the 12 weeks"},
+        {"id": "B", "text": "Later: it joins the Later list with re-allocation; in phase 1 a request cancelled while still requested is handled like any cancellation before pickup — if a driver gets it, the ride is flagged to a dispatcher (REQ-14, MSG-09), who frees the driver by hand", "pros": "Keeps the outline's phasing (Q2, Q9) as decided; no reshape", "cons": "A driver can be told of a ride the rider already cancelled until a dispatcher frees them; those flags add to the desk's peak volume"},
+        {"id": "C", "text": "Cut: not this item; nothing in phase 1 handles it", "pros": "Smallest phase 1", "cons": "A driver allocated to a cancelled ride is never freed by anyone, which works against the drivers' guardrail and the base rule's idle-time record"}
+      ],
+      "recommendation": "B — The job is the rider getting a driver, and a rider who cancelled no longer needs one, so the job does not fail without it; B keeps the phasing you set in the outline and gives the case a by-hand path. A needs the outline amended before the candidate can carry it, and C leaves drivers stranded.",
+      "rests_on": "retire (a cancellation before pickup) is out of phase 1 and handled by a dispatcher by hand until phase 2 [observed: outline Q9]; the job is a rider getting a driver within seconds without the desk growing [observed: outline Q3]; dispatchers are flagged an allocated ride cancelled before pickup [observed: docs/prd/INIT-PEL-002/1.md REQ-14]",
+      "answer": "B — Later: stopping allocation of a request the rider cancelled while it is still requested joins the Later list with re-allocation. In phase 1 it is handled as a cancellation before pickup: a driver who got it is flagged to a dispatcher (MSG-09), who frees them by hand. The job doesn't fail without it, and I keep the outline's phasing (no reshape).",
+      "answered_by": "owner",
+      "carried_from": "readiness Q1"
+    },
+    {
+      "id": "Q13",
+      "targets": ["C8"],
+      "question": "When the council's base rule finds no driver for a request, how long does the system keep trying, and what happens then?",
+      "scenario": "Open question OPQ-01. Requirements REQ-03 and REQ-04 keep a request in state STA-01 (requested) and try again, but the candidate leaves the bound and what follows it unsettled, so the rider's wait has no end and journey JRN-01 step 5 cannot say what the rider sees. Your kill line is a peak median above 90 s (outline Q10), and dispatchers already step in from the ops console (scope item SCP-03).",
+      "example": "When the base rule finds no driver, the system keeps trying for 90 s; then the request is flagged to the desk for a dispatcher to take over, and the rider keeps seeing that a driver is being found.",
+      "options": [
+        {"id": "A", "text": "The system keeps trying by the base rule for 90 s; then the request is flagged to the desk for a dispatcher to take over, and the rider keeps seeing that a driver is being found", "pros": "No rider is dropped; the bound matches the kill line; a dispatcher can still find a driver by hand", "cons": "Each flagged request adds to the desk's peak volume"},
+        {"id": "B", "text": "The system keeps trying for 90 s; then the request ends and the rider is told no driver is free and to request again", "pros": "Nothing reaches the desk; the rider knows where they stand at once", "cons": "A rider who could have been served by hand is turned away, which counts against the share cancelled before assignment"},
+        {"id": "C", "text": "The system keeps trying until the rider cancels; no bound and no desk flag", "pros": "Simplest; a driver nearby may come online", "cons": "The wait has no bound (fails the waiting rule), and riders who wait longest are the ones who cancel today"}
+      ],
+      "recommendation": "A — It gives the wait a duration that matches your 90 s kill line and keeps the rider in the queue with a person as the fallback, which SCP-03 already provides. B turns riders away that the desk could serve; C has no bound at all.",
+      "rests_on": "the kill line is a peak median time to assignment above 90 s [observed: outline Q10]; dispatchers watch allocations and take over from the ops console [observed: outline Q4]",
+      "answer": "A — The system keeps trying for 90 s, then flags the request to the desk; the rider keeps seeing that a driver is being found.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q2"
+    },
+    {
+      "id": "Q14",
+      "targets": ["C8"],
+      "question": "How long does an allocated driver have to take or decline a ride, and what does silence mean?",
+      "scenario": "Open question OPQ-02. Requirement REQ-07 moves a ride away from a driver who neither takes nor declines it (or cannot be reached), but the window and the meaning of silence are unsettled. Your outline answer Q5 keeps declines only for the base rule's review, never as an informal penalty, and your success line is a peak median time to assignment under 30 s (Q10).",
+      "example": "An allocated driver has 15 s to take or decline the ride; silence returns the request to requested, the next driver is allocated by the base rule, and silence is not kept as a decline.",
+      "options": [
+        {"id": "A", "text": "15 s; silence returns the request to domain state STA-01 (requested) and is not kept as a decline", "pros": "A rider loses at most 15 s to a silent driver; a lost signal never counts against a driver", "cons": "A driver who ignores rides is not seen in the history"},
+        {"id": "B", "text": "15 s; silence returns the request to requested and is kept as a decline in the per-driver history", "pros": "The base rule's review sees drivers who ignore rides", "cons": "A driver out of signal is recorded as declining, the informal penalty your Q5 answer rules out"},
+        {"id": "C", "text": "30 s; silence returns the request to requested and is not kept as a decline", "pros": "More time for a driver to see the ride", "cons": "One silent driver alone uses up the whole 30 s median target"}
+      ],
+      "recommendation": "A — 15 s keeps a silent driver well inside the 30 s median target, and not recording silence keeps a lost signal from becoming the penalty you ruled out. B records what may be no choice at all; C spends the whole target on one driver.",
+      "rests_on": "the success line is a peak median time to assignment under 30 s [observed: outline Q10]; a decline must not turn into an informal penalty [observed: outline Q5]",
+      "answer": "A — 15 s; silence returns the request to requested and is not kept as a decline.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q3"
+    },
+    {
+      "id": "Q15",
+      "targets": ["C8"],
+      "question": "When automatic allocation cannot run (it is down, or cannot read drivers' availability), how are new requests assigned?",
+      "scenario": "Open question OPQ-03. Requirement REQ-05 says new requests are assigned \"as OPQ-03 settles\" and message MSG-11 tells dispatchers allocation is paused; the nfr Rollback line already says turning allocation off returns new requests to hand assignment. At peak the desk tops out near 630 assignments an hour against about 680 requests, so hand assignment is slower but works.",
+      "example": "When automatic allocation cannot run, dispatchers assign new requests by hand in the ops console, as today, until it runs again; requests already allocated stay with their driver.",
+      "options": [
+        {"id": "A", "text": "Dispatchers assign new requests by hand in the ops console, as today, until allocation runs again; requests already allocated stay with their driver", "pros": "Riders still get drivers; it is the desk's current work, so nothing new is learned under pressure", "cons": "At peak the queue grows as it does today while allocation is down"},
+        {"id": "B", "text": "New requests wait in requested until allocation runs again; the rider keeps seeing that a driver is being found", "pros": "No desk load; one path for every request", "cons": "A long outage leaves every rider waiting with no bound, against the waiting rule"},
+        {"id": "C", "text": "Dispatchers assign by hand only the requests older than the no-driver bound (Q2's answer); the rest wait for allocation", "pros": "The desk handles only the oldest", "cons": "Two rules at once while the system is down, and a short outage still waits"}
+      ],
+      "recommendation": "A — The desk already assigns every ride by hand, so it is a fallback that works on day one and matches the rollback line. B leaves riders with an unbounded wait; C adds a second rule exactly when things are failing.",
+      "rests_on": "the desk tops out near 630 assignments an hour against about 680 peak requests [observed: intake § Context, One dispatcher sustains about 70 assignments an hour, so the desk tops out near 630 an hour at peak against 680 requests.]; turning allocation off returns new requests to hand assignment [observed: docs/prd/INIT-PEL-002/1.md nfr Rollback]",
+      "answer": "A — Dispatchers assign by hand, as today, until allocation runs again; requests already allocated stay with their driver.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q4"
+    },
+    {
+      "id": "Q16",
+      "targets": ["C4"],
+      "question": "What does the rider see while a driver is being found, and when no driver can be allocated?",
+      "scenario": "Open question OPQ-04, for messages MSG-01 (a driver is being found) and MSG-03 (no driver can be allocated). Message MSG-03 shows under requirement REQ-04 when the base rule finds no online driver and keeps trying; what follows the bound is your answer to Q2. Today 19% of peak requests are cancelled before any driver is assigned. The words are a two-way door; what each message says it means is the decision.",
+      "example": "MSG-01: the rider app's waiting view, as today. MSG-03, when no driver can be allocated: \"No driver is free near you right now. We're still looking — you can keep waiting or cancel.\"",
+      "options": [
+        {"id": "A", "text": "MSG-01: the rider app's waiting view as today; MSG-03: \"No driver is free near you right now. We're still looking — you can keep waiting or cancel.\"", "pros": "Tells the rider what happened and both next steps; the app's waiting view does not change", "cons": "The rider keeps waiting with no time given"},
+        {"id": "B", "text": "As A, and MSG-03 also says how long the search goes on: \"No driver is free near you right now. We'll keep looking for up to 90 seconds — you can keep waiting or cancel.\"", "pros": "The rider knows the wait is bounded", "cons": "Ties the words to the bound; a bound changed later changes the copy too"},
+        {"id": "C", "text": "MSG-01 as today; no MSG-03 — the rider sees the waiting view until a driver is allocated", "pros": "No new copy", "cons": "A rider with nobody nearby is told nothing, the wait-with-nothing-said that fails the message rule"}
+      ],
+      "recommendation": "A — It says what happened and gives both next steps without promising a time the desk may need to exceed. B binds the words to a bound you may tune; C leaves the rider who waits longest with nothing said.",
+      "rests_on": "19% of peak requests are cancelled before any driver is assigned [observed: intake § Context, Requests the rider cancels before any driver is assigned]; MSG-03 shows when the base rule finds no online driver and keeps trying [observed: docs/prd/INIT-PEL-002/1.md REQ-04]",
+      "answer": "A — MSG-01: the rider app's waiting view as today; MSG-03: \"No driver is free near you right now. We're still looking — you can keep waiting or cancel.\"",
+      "answered_by": "owner",
+      "carried_from": "readiness Q5"
+    },
+    {
+      "id": "Q17",
+      "targets": ["C4"],
+      "question": "What does the driver see when a ride is allocated to them, and when it is no longer theirs?",
+      "scenario": "Open question OPQ-05, for messages MSG-04 (a ride is allocated to the driver) and MSG-05 (the ride is no longer theirs: they declined, did not answer in time, a dispatcher took it over, or their late decline came after a reassign). Your outline answer Q8 lets a driver decline without penalty in the first release; telling a driver why a ride was allocated to them is out unless counsel finds a duty (Q2).",
+      "example": "MSG-04: the pickup and the words \"You can decline this ride without penalty\". MSG-05: \"This ride has gone to another driver. You're still in the queue.\"",
+      "options": [
+        {"id": "A", "text": "MSG-04: the pickup and \"You can decline this ride without penalty\"; MSG-05: \"This ride has gone to another driver. You're still in the queue.\"", "pros": "Says the no-penalty rule at the moment it matters, and that the driver keeps their place", "cons": "MSG-05 reads the same whether the driver declined or a dispatcher took the ride"},
+        {"id": "B", "text": "As A, but MSG-05 names why: \"You declined this ride\", \"The time to answer ran out\" or \"A dispatcher has reassigned this ride\", each with \"You're still in the queue.\"", "pros": "The driver knows what happened each time", "cons": "Three texts; \"a dispatcher has reassigned\" may read as a dispatcher's pick, the complaint 44% of drivers make"},
+        {"id": "C", "text": "MSG-04: the pickup only, no line about declining; MSG-05 as A", "pros": "Shortest allocation screen", "cons": "Drivers are not told the no-penalty rule, so declines may feel risky and the council's terms are not visible"}
+      ],
+      "recommendation": "A — It states the no-penalty rule where the driver decides and tells them they keep their place, which is what they need next. B names dispatchers on the screen drivers already distrust; C hides the rule you chose in Q8.",
+      "rests_on": "a driver may decline without penalty in the first release [observed: outline Q8]; 44% of drivers say assignments are unfair or depend on the dispatcher [observed: intake § Context, Drivers]",
+      "answer": "A — MSG-04: the pickup and \"You can decline this ride without penalty\"; MSG-05: \"This ride has gone to another driver. You're still in the queue.\"",
+      "answered_by": "owner",
+      "carried_from": "readiness Q6"
+    },
+    {
+      "id": "Q18",
+      "targets": ["C4"],
+      "question": "What do dispatchers see when a reassign is refused, an action is stale, a ride needs a dispatcher, allocation is paused, or the driver history is refused?",
+      "scenario": "Open question OPQ-06, for messages MSG-07 (a reassign to an offline or busy driver is refused, requirement REQ-12), MSG-08 (another dispatcher acted first, requirement REQ-13), MSG-09 (an allocated ride needs a dispatcher, requirement REQ-14), MSG-10 (the per-driver history is refused, requirement REQ-16) and MSG-11 (automatic allocation is paused, requirement REQ-05). Each must say what happened and what the dispatcher can do next; MSG-08 and MSG-10 name no next step yet.",
+      "example": "MSG-07 names the driver and why they cannot take the ride, and says to pick another. MSG-08 says who holds the request now, and to leave it or ask them. MSG-09 says why the ride needs a dispatcher (driver offline, or cancelled before pickup) and to take it over. MSG-10 says the history is open only to the head of operations and the desk lead, and to ask them. MSG-11 says allocation is paused and to assign by hand.",
+      "options": [
+        {"id": "A", "text": "Each names what happened and the next step: MSG-07 the driver and why they cannot take it, and to pick another; MSG-08 who holds the request now, and to leave it or ask them; MSG-09 why the ride needs a dispatcher, and to take it over; MSG-10 that the history is open only to the head of operations and the desk lead, and to ask them; MSG-11 that allocation is paused, and to assign by hand", "pros": "Every refusal and flag gives the dispatcher their next move", "cons": "Five wording rules for spec to turn into words"},
+        {"id": "B", "text": "As A for MSG-07, MSG-09 and MSG-11; MSG-08 and MSG-10 say only what happened (who holds it; who may read it)", "pros": "Shorter texts", "cons": "A refusal with no next step fails the message rule; a dispatcher refused the history may keep trying"},
+        {"id": "C", "text": "As A, and MSG-11 also tells dispatchers when allocation is running again", "pros": "The desk knows when to stop assigning by hand", "cons": "Adds a sixth message, a \"resumed\" notice, to the console"}
+      ],
+      "recommendation": "A — Every message names what happened and the next step, which is what dispatchers need to act inside a peak. B leaves two refusals with no next step; C adds a notice the fallback in Q4 does not need to work.",
+      "rests_on": "dispatchers take over or reassign from the ops console [observed: outline Q4]; the per-driver history is readable only by the head of operations and the dispatch desk lead [observed: outline Q5]",
+      "answer": "A — Each names what happened and the next step: MSG-07 the driver and why they cannot take it, and to pick another; MSG-08 who holds the request now, and to leave it or ask them; MSG-09 why the ride needs a dispatcher, and to take it over; MSG-10 that the history is open only to the head of operations and the desk lead, and to ask them; MSG-11 that allocation is paused, and to assign by hand",
+      "answered_by": "owner",
+      "carried_from": "readiness Q7"
+    },
+    {
+      "id": "Q19",
+      "targets": ["C4"],
+      "question": "How long are the per-driver allocation history and the per-request timing record kept, on what basis, and does the timing record also hold takeovers so the kill can be counted?",
+      "scenario": "Open question OPQ-07, for the two data flows your outline answer Q5 decided (decision PDC-05): the per-driver allocation history (rides allocated, idle time between rides, rides declined), read only by the head of operations and the dispatch desk lead; and the per-request timing record, read by ops in the peak report. The candidate disagrees with itself on takeovers: contract CTR-03 and the nfr Observability line record \"taken over\", while requirement REQ-15 and the manifest's data flow wait on this question. Your kill line counts dispatchers taking over more than 20% of peak allocations (outline Q10), so without takeovers in the record the kill cannot be counted. You may accept the terms for one record and not the other.",
+      "example": "The per-driver allocation history is kept 12 months, basis operating the driver partnership, readable only by the head of operations and the dispatch desk lead, for the base rule's review and drivers' complaints. The per-request timing record holds requested, allocated, taken over and cancelled before allocation, with times; it is kept 24 months, basis not-personal, and ops' peak report counts success and the kill from it.",
+      "options": [
+        {"id": "A", "text": "Both: history kept 12 months, basis operating the driver partnership, for the base rule's review and drivers' complaints; timing record kept 24 months, basis not-personal (no rider or driver named), and it holds takeovers", "pros": "Both records settled; the kill and success are both counted; a year of history covers a complaint about any season", "cons": "Ops holds a year of each driver's declines and idle time"},
+        {"id": "B", "text": "Timing record as A (24 months, not-personal, with takeovers); history kept 3 months, basis operating the driver partnership", "pros": "Holds the least about each driver; the kill is still counted", "cons": "A complaint or a base-rule review older than 3 months has no record to check"},
+        {"id": "C", "text": "Timing record as A; the history's retention and basis wait for the council's base rule, which you bring with assumption ASM-01", "pros": "The council sees the rules for the record that is about drivers before it is fixed", "cons": "The history's terms stay open until the council answers, so the paper cannot hand over before then"}
+      ],
+      "recommendation": "A — It settles both records now, puts takeovers where the kill is counted, and keeps the history long enough to answer a complaint or review a season. B is too short for a review; C holds the paper on a second outside answer for terms you can set yourself.",
+      "rests_on": "the history is readable only by the head of operations and the dispatch desk lead, and the timing record is visible to ops in the peak report [observed: outline Q5]; the kill counts dispatchers taking over more than 20% of peak allocations [observed: outline Q10]",
+      "answer": "A — History kept 12 months, basis operating the driver partnership. Timing record kept 24 months, not-personal, and it holds takeovers.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q8"
+    },
+    {
+      "id": "Q20",
+      "targets": ["C8"],
+      "question": "How are a driver's decline and a dispatcher's takeover or reassign made safe before they change a request?",
+      "scenario": "Open question OPQ-09, for the two untrusted inputs the candidate names: a driver's decline (stored in the per-driver history, and it returns the request to requested) and a dispatcher's takeover or reassign (it changes the request's state and its driver). Requirements REQ-08 and REQ-13 already refuse a decline from a driver who does not hold the ride and a stale dispatcher action; the handling rule itself is unsettled. The contract gives the kind security-handling to the security engineer, while the candidate names you as the owner of OPQ-09: answer it yourself, or say you will bring the security engineer's answer.",
+      "example": "A driver's decline is accepted only from the driver who holds that allocation, and a dispatcher's takeover or reassign only from a dispatcher on shift, and each only for the state they saw; anything else is refused and changes nothing.",
+      "options": [
+        {"id": "A", "text": "Accepted only from the driver who holds the allocation, or from a dispatcher on shift, and only for the state they saw; anything else is refused and changes nothing", "pros": "One rule covers both inputs and matches REQ-08 and REQ-13", "cons": "A dispatcher off shift who sees a problem cannot act"},
+        {"id": "B", "text": "As A, and every accepted decline and dispatcher action is also kept with who made it and when", "pros": "The base rule's review and a complaint can see who changed a request", "cons": "A new record of dispatchers' actions: a data flow with its own retention and basis to decide"},
+        {"id": "C", "text": "As A, but any dispatcher account may act, on shift or not", "pros": "The desk lead can step in from home", "cons": "Widens who can change a ride beyond the people working the peak"}
+      ],
+      "recommendation": "A — It is the rule REQ-08 and REQ-13 already need, stated once for both inputs. B adds a record whose terms nobody has decided; C widens who can change a ride.",
+      "rests_on": "a decline counts only from the driver holding that allocation, and an action applies only to the state the dispatcher saw [observed: docs/prd/INIT-PEL-002/1.md CTR-01, CTR-02]",
+      "answer": "A — Accepted only from the driver who holds the allocation, or from a dispatcher on shift, and only for the state they saw; anything else is refused and changes nothing. (The security engineer's call: Vikram Iyer, security engineer, confirmed A to the PM by message on 2026-12-23; brought by the PM.)",
+      "answered_by": "owner",
+      "carried_from": "readiness Q9"
+    },
+    {
+      "id": "Q21",
+      "targets": ["C6"],
+      "question": "Has the driver partner council agreed a base rule for automatic allocation, and if not yet, who brings its answer and by when?",
+      "scenario": "Assumption ASM-01, the kill assumption: the chosen shape (decision PDC-04) allocates every request by the council's base rule, and must-hold line OBJ-01 says allocation follows it; if the council agrees no base rule, the shape goes back to the shape choice. It is an outside party's answer (the council, chair Ramesh Pawar), so only you can bring it; the council has not been consulted and meets monthly, and in the outline (Q11) you asked for the January agenda and set the prd gate as the deadline. Requirements REQ-02, REQ-06 and REQ-09 rest on it.",
+      "example": "ASM-01 stays open: the PM brings the driver partner council's answer (chair Ramesh Pawar) from its January 2027 meeting, by the prd gate; if the council agrees no base rule, the shape goes back to the shape choice.",
+      "options": [
+        {"id": "A", "text": "Confirmed: the council has agreed a base rule, and you bring its words (declared by the council)", "pros": "The shape and REQ-02 stand as written; the rule's words go into the PRD", "cons": "Only true if the council has met on it; it has not been consulted yet"},
+        {"id": "B", "text": "Refuted: the council will not agree a base rule for automatic allocation", "pros": "Known now, before more work is spent on this shape", "cons": "The shape goes back to the shape choice: reshape, through the outline"},
+        {"id": "C", "text": "Open — you bring the council's answer from its January meeting, by the prd gate; it waits in the decision packet and does not hold this loop", "pros": "The paper goes on while the council meets, as you set in Q11", "cons": "If the council says no at the gate, the work done after this round on this shape is reshaped"}
+      ],
+      "recommendation": "C — The council has not been consulted and next meets in January, so the answer cannot be confirmed or refuted today; C records who brings it and by when, as your Q11 answer set. A and B need an answer the council has not given yet.",
+      "rests_on": "the council has not yet been consulted and meets every month [observed: intake § Context, Drivers]; the PM brings the council's base rule by the prd gate, having asked for the January agenda [observed: outline Q11]",
+      "answer": "C — ASM-01 stays open. I bring the council's answer (chair Ramesh Pawar) from its January 2027 meeting, by the prd gate; if no base rule, the shape goes back to the shape choice.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q10"
+    },
+    {
+      "id": "Q22",
+      "targets": ["C6"],
+      "question": "Has outside counsel said whether automated allocation creates a legal duty to explain an allocation to a driver, and if not yet, who brings the reading and by when?",
+      "scenario": "Assumption ASM-02: the candidate keeps \"telling a driver why a ride was allocated to them\" out of phase 1, on the belief that automated allocation creates no legal duty to explain; if counsel finds a duty, that moves into phase 1 inside the 12 weeks. It is an outside party's answer, so only you can bring it; in the outline (Q11) you sent counsel the question and set the prd gate as the deadline. Requirement REQ-10 rests on it.",
+      "example": "ASM-02 stays open: the PM brings outside counsel's reading on a duty to explain an allocation to a driver, by the prd gate; if counsel finds a duty, telling a driver why moves into phase 1.",
+      "options": [
+        {"id": "A", "text": "Confirmed: counsel finds no duty to explain (declared by outside counsel)", "pros": "The explanation stays out; phase 1 stands as written", "cons": "Only true if counsel has answered"},
+        {"id": "B", "text": "Refuted: counsel finds a duty to explain an allocation to a driver", "pros": "Known now: telling a driver why moves into phase 1 before more is built", "cons": "Phase 1 grows inside the same 12 weeks: a new capability, its requirements and the driver's message"},
+        {"id": "C", "text": "Open — you bring counsel's reading by the prd gate; it waits in the decision packet and does not hold this loop", "pros": "The paper goes on while counsel reads, as you set in Q11", "cons": "If counsel finds a duty at the gate, phase 1's scope changes late"}
+      ],
+      "recommendation": "C — Counsel was sent the question only when the outline was written, so its reading cannot be confirmed or refuted today; C records who brings it and by when, as your Q11 answer set. A and B need a reading counsel has not given yet.",
+      "rests_on": "counsel was sent the question and the PM brings the reading by the prd gate [observed: outline Q11]; whether automated allocation creates a legal duty to explain is not known [observed: intake § Context, Whether automated allocation creates a legal duty to explain an allocation to a driver.]",
+      "answer": "C — ASM-02 stays open. I bring counsel's reading by the prd gate; if counsel finds a duty, telling a driver why moves into phase 1.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q11"
+    },
+    {
+      "id": "Q23",
+      "targets": ["C6"],
+      "question": "Are drivers' availability and last known location known to the system when a request arrives, so the base rule can pick a driver?",
+      "scenario": "Assumption ASM-03, a code fact: requirements REQ-01, REQ-02 and REQ-05 rest on it, and if it is false allocation needs a new source of driver availability, more work inside the 12 weeks. This lane does not read the service code; the service catalogue describes peela-drivers as \"Driver availability and last known location\", which is a description, not a check of the code. No decision of this lane rests on it: the shape, the scope and the budget stand either way. The tech lead reads the code at the impact map.",
+      "example": "ASM-03 is carried to the impact map: the tech lead checks that drivers' availability and last known location are known when a request arrives; if not, allocation needs a new source of driver availability.",
+      "options": [
+        {"id": "A", "text": "Confirmed: the tech lead has checked the code and both are known at request time", "pros": "Settled now; the impact map starts from it", "cons": "Nobody has read the code yet, so this needs the tech lead's check before it can be chosen"},
+        {"id": "B", "text": "Refuted: the tech lead has checked and one of them is not known at request time", "pros": "The extra work is known before the PRD is signed", "cons": "Allocation needs a new source of driver availability inside the 12 weeks"},
+        {"id": "C", "text": "Carried to the impact map: the tech lead checks it there; if it is false, allocation needs a new source of driver availability, more work in the 12 weeks", "pros": "No wait in this lane; checked by the role that reads the code", "cons": "If false, the work grows after the PRD is signed"}
+      ],
+      "recommendation": "C — No decision of this lane rests on it, and the impact map is the first lane that reads the code, so carrying it puts the check with the tech lead without holding the PRD. A and B need a code check nobody in this lane can make.",
+      "rests_on": "peela-drivers is described as \"Driver availability and last known location\" [observed: .prayog/service-catalog-drivestream-lab.yaml]; the tech lead confirms it at the impact map [observed: docs/prd/INIT-PEL-002/1.md ASM-03]",
+      "answer": "C — Carried to the impact map; the tech lead checks it there.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q12"
+    },
+    {
+      "id": "Q24",
+      "targets": ["C6"],
+      "question": "Do you go on knowing that drivers may decline automatic allocations more often than the 11% of dispatchers' calls they refuse today, and how will it show?",
+      "scenario": "Assumption ASM-04, a bet only real use settles: requirements REQ-06 and REQ-09 let a driver decline without penalty and allocate the next driver; if drivers decline more than today, declines push the median time to assignment toward the 90 s kill. Today 11% of dispatchers' calls are refused. Nothing can check it before launch.",
+      "example": "ASM-04 is an accepted risk, checked at release: it shows false if declines are above 11% of peak allocations in the per-driver history over the four weeks after launch.",
+      "options": [
+        {"id": "A", "text": "Accepted risk: go on without a check; it shows false if declines are above 11% of peak allocations in the per-driver history over the four weeks after launch", "pros": "No delay; the signal is read from a record phase 1 keeps", "cons": "If drivers decline far more, riders wait longer and the kill may trip in the first four weeks"},
+        {"id": "B", "text": "Refuted: you already know drivers will decline automatic allocations more than dispatchers' calls", "pros": "The shape plans for it now", "cons": "Declines need a limit, which only the council's base rule (assumption ASM-01) can set, so REQ-06 and REQ-09 change and the no-penalty first release is reopened"}
+      ],
+      "recommendation": "A — It is a bet on drivers' behaviour that only live peaks settle, and the per-driver history already counts declines, so the signal costs nothing extra. B reopens the no-penalty rule you chose in Q8 on a belief no data supports yet.",
+      "rests_on": "today 11% of dispatchers' calls are refused [observed: intake § Context, Today a driver can refuse a dispatcher's call; 11% of calls are refused.]; a driver may decline without penalty in the first release [observed: outline Q8]",
+      "answer": "A — Accepted risk, checked at release: false if declines are above 11% of peak allocations over the four weeks after launch.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q13"
+    },
+    {
+      "id": "Q25",
+      "targets": ["C4"],
+      "question": "On what basis do dispatchers on shift see each allocation (ride, driver) and the base rule's reason in plain terms?",
+      "scenario": "Your outline answer Q6 (decision PDC-06) settled what dispatchers see: each allocation and the rule's reason in plain terms, e.g. \"longest-waiting nearby driver\", never a driver's history numbers or declines. Its basis was never decided: the candidate's manifest says the exposure's basis is asked in open question OPQ-07, but OPQ-07 asks only about the two records' retention and basis, not about what dispatchers see. The exposure names a driver and a reason drawn from their idle time and location, so it is personal data shown to internal staff, and readiness row H1 (manifest honesty) fails until its basis is settled.",
+      "example": "Dispatchers on shift see each allocation (ride, driver) and the base rule's reason in plain terms while the allocation is live; basis: operating the driver partnership.",
+      "options": [
+        {"id": "A", "text": "Basis: operating the driver partnership, the same basis as the per-driver history; shown only to dispatchers on shift, only while the allocation is live", "pros": "One basis for everything about drivers; matches who sees it and why (stepping in)", "cons": "Ties the exposure to the history's basis, so a change to one is a change to both"},
+        {"id": "B", "text": "Basis: the driver's consent, asked when the driver goes online", "pros": "The driver chooses whether dispatchers see the reason", "cons": "A new consent step in the driver's surface that phase 1 does not have: new scope, and a driver who says no cannot be stepped in for"}
+      ],
+      "recommendation": "A — Dispatchers see it only to step in on a live ride, which is the partnership's operation, and it uses the basis you set for the drivers' records. B adds a consent surface phase 1 does not have.",
+      "rests_on": "dispatchers see each allocation and the rule's reason in plain terms, never history numbers or declines [observed: outline Q6]; the exposure's basis is declared as asked in OPQ-07 while OPQ-07 asks only about the two records [observed: docs/prd/INIT-PEL-002/1.md manifest exposures, OPQ-07]",
+      "answer": "A — Basis operating the driver partnership; shown only to dispatchers on shift while the allocation is live.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q14"
+    },
+    {
+      "id": "Q26",
+      "targets": ["C4"],
+      "question": "What does message MSG-12 tell a person whose takeover or reassign is refused because they are not a dispatcher on shift?",
+      "scenario": "Open question OPQ-10 (blocking, yours), raised by the revise: requirement REQ-17 refuses a takeover or reassign from anyone who is not a dispatcher on shift and changes nothing, under the handling rule of decision PDC-20 (the security engineer's rule you brought in Q9). Its message MSG-12 has no settled meaning yet: it must say what happened and what the person can do next, and the candidate cannot choose that next step alone. The person refused may be an off-shift dispatcher, the dispatch desk lead or the head of operations; the candidate defines no shift roster and no way to start a shift, so the next step must not presume either.",
+      "example": "MSG-12 — a takeover or reassign comes from someone not a dispatcher on shift: says the action was refused because only dispatchers on shift can take over or reassign a ride, and to ask the dispatcher on shift; for example \"Only dispatchers on shift can take over or reassign a ride. Ask the dispatcher on shift.\"",
+      "options": [
+        {"id": "A", "text": "MSG-12 says the takeover or reassign was refused because only dispatchers on shift can take over or reassign a ride, and to ask the dispatcher on shift", "pros": "Names what happened and a next step anyone refused can take, like the other dispatcher messages, message MSG-07 through message MSG-11; presumes no new surface", "cons": "Does not name who is on shift, so the person finds them on the desk"},
+        {"id": "B", "text": "As A, and MSG-12 also names the dispatchers on shift now", "pros": "The person knows whom to ask at once", "cons": "Presumes the console knows and shows who is on shift by name, a surface the candidate does not have: new scope hidden in a message"},
+        {"id": "C", "text": "MSG-12 says the action was refused because they are not on shift, and to start their shift before acting", "pros": "An off-shift dispatcher can act themselves", "cons": "Presumes a \"start shift\" action the candidate does not define, and gives the desk lead and head of operations no next step"}
+      ],
+      "recommendation": "A — It is the candidate's own default and follows the same rule as the other dispatcher messages (message MSG-07 through message MSG-11), what happened and the next step, with a step every refused person can take. B and C each presume a console surface (a shift roster, a start-shift action) the candidate does not have.",
+      "rests_on": "a takeover or reassign from anyone not a dispatcher on shift is refused and changes nothing [observed: docs/prd/INIT-PEL-002/1.md REQ-17, PDC-20]; dispatchers' messages each name what happened and the next step [observed: Q7]; the candidate defines no shift roster or start-shift action [observed: docs/prd/INIT-PEL-002/1.md requirements, messages]",
+      "answer": "A — MSG-12 says the takeover or reassign was refused because only dispatchers on shift can take over or reassign a ride, and to ask the dispatcher on shift.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q15"
+    },
+    {
+      "id": "Q27",
+      "targets": ["C6", "C4"],
+      "question": "Does the kill line count every takeover in the per-request timing record, or only the takeovers a dispatcher chooses?",
+      "scenario": "The red team attacked candidate 1's kill (decision PDC-10, your outline answer Q10): it fails if dispatchers take over more than 20% of peak allocations, counted from the per-request timing record (contract CTR-03; decision PDC-19, your readiness answer Q8). The kill is meant to show that dispatchers do not trust the system's allocations. But phase 1 also sends rides to a dispatcher by design: requirement REQ-14 has a dispatcher take over (state STA-03, taken-over) every allocated ride whose driver goes offline or whose rider cancels before pickup, including the request cancelled while still requested that a driver then gets (decision PDC-12), and the ride is flagged to them by message MSG-09. CTR-03 records only that a takeover happened, not why. So those forced takeovers count toward the 20% with the takeovers a dispatcher chooses. The kill could fire on allocations dispatchers trust, or a real loss of trust could hide among the forced ones. The brief gives no rate for a driver going offline after assignment or a cancellation after assignment, so how close the forced cases come to 20% is not known. This question reopens your kill (PDC-10) and the timing record (PDC-19), which only you decide. Your answer decides whether candidate 2 is a rival or a no-rival record.",
+      "example": "Kill (PDC-10, as amended by Q16): fails if dispatchers choose to take over more than 20% of peak allocations, or the peak median time to assignment is above 90 s, in the four weeks after launch. The per-request timing record holds each takeover's cause, flagged (driver offline, cancelled before pickup, no driver within 90 s) or chosen, so the kill counts only chosen takeovers (PDC-19).",
+      "options": [
+        {"id": "A", "text": "Rival: the per-request timing record also holds why each takeover happened: flagged (driver offline, cancelled before pickup, or no driver within 90 s, message MSG-09) or chosen by a dispatcher. The kill counts only chosen takeovers over 20% of peak allocations. The numbers stay 20% and 90 s.", "pros": "The kill counts only what it is meant to: dispatchers not trusting the system's allocations. It holds whatever the forced rate turns out to be, and the phasing stays as you set it (Q2, Q9)", "cons": "One more field in the timing record, and candidate 2 goes through readiness and the comparison with candidate 1"},
+        {"id": "B", "text": "Rival: re-allocation when an allocated driver goes offline or the ride is cancelled before pickup comes into phase 1 (the may-flex item, was scope item SCP-04), so those rides are never taken over by hand. The kill stays as written", "pros": "Removes the forced takeovers from the kill and from the desk, which also serves the second city", "cons": "Reopens the phasing you set in Q2 and Q9 (decisions PDC-02, PDC-09, PDC-12), and adds work inside the same 12 weeks"},
+        {"id": "C", "text": "No rival on this point: the kill counts every takeover, as candidate 1 has it. You read the 20% knowing it includes the forced cases", "pros": "No change. Candidate 2 is the no-rival record", "cons": "The kill's signal stays mixed. If forced takeovers are common at peak, the kill may fire on a trusted system or miss distrust"}
+      ],
+      "recommendation": "A — It makes the kill measure what you set it to catch, without moving any phase 2 work forward, and it stays right whatever the forced rate is. B costs scope inside the 12 weeks that you already declined in Q9. C leaves the kill counting rides that phase 1 sends to the desk by design.",
+      "rests_on": "in phase 1 a dispatcher takes over every allocated ride whose driver goes offline or whose rider cancels before pickup [observed: docs/prd/INIT-PEL-002/1.md REQ-14]; the timing record holds requested, allocated, taken over and cancelled before allocation, with no cause [observed: docs/prd/INIT-PEL-002/1.md CTR-03]; the kill is counted from that record [observed: readiness Q8]; the kill is meant to show allocations that are not trusted or not fast [observed: outline Q10]; you kept re-allocation in phase 2 [observed: outline Q2, Q9]",
+      "answer": "A. The per-request timing record holds each takeover's cause: flagged (driver offline, cancelled before pickup, or no driver within 90 s) or chosen by a dispatcher. The kill counts only chosen takeovers over 20% of peak allocations; 20% and 90 s stay. The kill should measure distrust, not the work phase 1 sends to the desk by design.",
+      "answered_by": "owner",
+      "carried_from": "readiness Q16"
     }
   ],
   "handoff": {
