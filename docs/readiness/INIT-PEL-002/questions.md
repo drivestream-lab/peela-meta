@@ -358,3 +358,27 @@ on-behalf-of: nikd10x
 - round: 1
 - applies-to: 1
 - targets: H1
+
+## Q15 — What a person sees when their takeover or reassign is refused for not being on shift · round 2, 1 of 1
+
+- question: What does message MSG-12 tell a person whose takeover or reassign is refused because they are not a dispatcher on shift?
+- scenario: Open question OPQ-10 (blocking, yours), raised by the revise: requirement REQ-17 refuses a takeover or reassign from anyone who is not a dispatcher on shift and changes nothing, under the handling rule of decision PDC-20 (the security engineer's rule you brought in Q9). Its message MSG-12 has no settled meaning yet: it must say what happened and what the person can do next, and the candidate cannot choose that next step alone. The person refused may be an off-shift dispatcher, the dispatch desk lead or the head of operations; the candidate defines no shift roster and no way to start a shift, so the next step must not presume either.
+- example: MSG-12 — a takeover or reassign comes from someone not a dispatcher on shift: says the action was refused because only dispatchers on shift can take over or reassign a ride, and to ask the dispatcher on shift; for example "Only dispatchers on shift can take over or reassign a ride. Ask the dispatcher on shift."
+- recommendation: A — It is the candidate's own default and follows the same rule as the other dispatcher messages (message MSG-07 through message MSG-11), what happened and the next step, with a step every refused person can take. B and C each presume a console surface (a shift roster, a start-shift action) the candidate does not have.
+- rests-on: a takeover or reassign from anyone not a dispatcher on shift is refused and changes nothing [observed: docs/prd/INIT-PEL-002/1.md REQ-17, PDC-20]; dispatchers' messages each name what happened and the next step [observed: Q7]; the candidate defines no shift roster or start-shift action [observed: docs/prd/INIT-PEL-002/1.md requirements, messages]
+- options:
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | MSG-12 says the takeover or reassign was refused because only dispatchers on shift can take over or reassign a ride, and to ask the dispatcher on shift | Names what happened and a next step anyone refused can take, like the other dispatcher messages, message MSG-07 through message MSG-11; presumes no new surface | Does not name who is on shift, so the person finds them on the desk |
+| **B** | As A, and MSG-12 also names the dispatchers on shift now | The person knows whom to ask at once | Presumes the console knows and shows who is on shift by name, a surface the candidate does not have: new scope hidden in a message |
+| **C** | MSG-12 says the action was refused because they are not on shift, and to start their shift before acting | An off-shift dispatcher can act themselves | Presumes a "start shift" action the candidate does not define, and gives the desk lead and head of operations no next step |
+
+- raiser: product-manager
+- blocks: true
+- kind: user-visible
+- answer: A — MSG-12 says the takeover or reassign was refused because only dispatchers on shift can take over or reassign a ride, and to ask the dispatcher on shift.
+- answered-by: owner
+- round: 2
+- applies-to: 1
+- targets: OPQ-10

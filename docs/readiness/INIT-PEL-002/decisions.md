@@ -40,7 +40,7 @@ on-behalf-of: nikd10x
 - answer: 
 - round: 1
 - applies-to: 1
-- targets: OPQ-09
+- targets: PDC-20
 - brought-by: security engineer (Vikram Iyer), by 2026-12-23 (given)
 - from: question-log Q9
 - provisional: A — Accepted only from the driver who holds the allocation, or from a dispatcher on shift, and only for the state they saw; anything else is refused and changes nothing. (The security engineer's call: Vikram Iyer, security engineer, confirmed A to the PM by message on 2026-12-23; brought by the PM.)
